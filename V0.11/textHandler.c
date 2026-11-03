@@ -1198,7 +1198,7 @@ Text* addTextWithFont(const char textPhrase[], float xPos, float yPos, const cha
     newText->CameraRelative = false;
     ClearObjectReference(&newText->attachedObject);
     newText->usedFont = renderFont;
-    memset(newText->name, 0, MAX_LEN);
+    memset(newText->name, 0, TEXT_NAME_MAX_LEN);
 
     renderFont->textCount++;
     GameWorld->TextList.count++;
