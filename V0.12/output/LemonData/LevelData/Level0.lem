@@ -1,0 +1,20 @@
+LEMONSCRIPT<1>--LEVEL_DATA--
+Preset:  "Preset1"
+# Level data
+LVFLAG: STARTCamPos, 1000, 0
+LVFLAG: PlayerPosition 1000, 200	
+
+OBJECT: 1, 0, -32, 48000, 1, 1
+
+OBJECT:	"MovingPlatform_Horizontal"	900	192	800	6	100 	{ setname platform } 
+OBJECT: "MovingPlatform_Vertical"	1000	0	0	1	0
+
+LVFLAG:	SETBG,	1, 1
+# These two commands are equivalent
+# LVFLAG: PlaySoundTrigger,  400, 0, 64, 256,  "Objects/DoorOpen.mp3", 1.0, 2  { triggerOnce = false }
+# LVFLAG: TriggerGameEvent, 400, 0, 64, 256, "Play Sound", { string "path" = "Objects/DoorOpen.mp3", float "volume" = 1.0, int "channel" = 2, triggerOnce = false }
+
+GameEventTrigger: 0 0 64 64 "Console Command" {String "command" = "say Hello!"} 
+-> "Console Command" {String "command" = "say World!"} 
+
+ENDFILE

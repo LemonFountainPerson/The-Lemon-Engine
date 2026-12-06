@@ -1,0 +1,29 @@
+LEMONSCRIPT<1>--CUTSCENE_DATA--
+StaticScene: false  # decides whether the game pauses for the cutscene
+SetCameraMode: 2    # Sets camera mode to free roam so that it is not tied to player
+SetCameraZoom: 3.25 3.25
+
+
+SetGameFlag: "Stop" 180
+SetGameFlag: "reverb1" 170
+Repeat: 80
+{
+	RepeatUntil: (GameFlag("Stop") < 1)
+	{
+		SetCameraPos: "MainPlayer"
+		ChangeCameraZoomTo: 1.0 1.0 30.0
+		DecrementGameFlag: "Stop"
+	}
+
+	Repeat: 18
+	{
+		SetCameraPos: "MainPlayer"
+		ChangeCameraZoomTo: 5.0 5.0 3.0
+	}
+
+	SetGameFlag: "Stop" "reverb1"
+	ChangeGameFlag: "reverb1" -2
+}
+
+
+SetCameraZoom: 1.0 1.0

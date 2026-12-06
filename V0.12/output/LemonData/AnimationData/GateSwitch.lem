@@ -1,0 +1,12 @@
+LEMONSCRIPT<1>--ANIMATION--
+AddSprite: Missing NULL	SINGLE
+
+NewAnimation: FlipSwitchOn 30
+AddFrame: Missing   { YOffset: 16 }
+AddFrame: Missing   { YOffset: 32 }
+
+NewAnimation: FlipSwitchOff 30
+AddFrame: Missing   { YOffset: 24 }
+AddFrame: Missing   { YOffset: 16 }
+AddFrame: Missing   { YOffset: 8 }
+AddFrame: Missing  

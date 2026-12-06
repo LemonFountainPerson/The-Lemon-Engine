@@ -1,0 +1,12 @@
+LEMONSCRIPT<1>--ANIMATION--
+AddSprite:	TextDisplay/TextCursor		SCALE
+AddSprite: 	TextDisplay/Test_Face 		SCALE
+
+AddSprite: 	TextDisplay/TextBox_Basic 	SCALE
+AddSprite: 	TextDisplay/TextBox_White 	SCALE
+AddSprite: 	TextDisplay/TextBox_BasicFade 	SCALE
+AddSprite: 	TextDisplay/TextBox_WhiteFade 	SCALE
+
+AddSprite: 	TextDisplay/Pixel_Black		TILE
+AddSprite: 	TextDisplay/Pixel_White	 	TILE
+

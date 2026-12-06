@@ -1,0 +1,10 @@
+LEMONSCRIPT<1>--ANIMATION--
+AddSprite:	Objects/TileMapTEST			TILE
+AddSprite: 	Objects/Grass_Block			TILE
+AddSprite: 	Objects/Dirt_Block			TILE
+AddSprite: 	Measure32px				TILE
+AddSprite: 	Objects/Bottom_Block			TILE
+AddSprite: 	Objects/CornerEdge_Left_Block		TILE
+AddSprite: 	Objects/CornerEdge_Right_Block		TILE
+AddSprite: 	Objects/Mud_Block			TILE
+AddSprite: 	Objects/Snow_Block			TILE

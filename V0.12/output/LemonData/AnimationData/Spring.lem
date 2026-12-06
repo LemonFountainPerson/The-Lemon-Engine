@@ -1,0 +1,15 @@
+LEMONSCRIPT<1>--ANIMATION--
+AddSprite: 	Objects/Spring			SINGLE
+AddSprite: 	Objects/Spring2			SINGLE
+AddSprite: 	Objects/Spring3			SINGLE
+AddSprite: 	Objects/Spring4			SINGLE
+AddSprite: 	Objects/Spring5			SINGLE
+
+NewAnimation: 	Bounce 		30
+AddFrame: 	Spring3	
+AddFrame: 	Spring4	
+AddFrame:	Spring5	
+AddFrame: 	Spring4
+AddFrame: 	Spring3
+AddFrame: 	Spring2
+AddFrame: 	Spring

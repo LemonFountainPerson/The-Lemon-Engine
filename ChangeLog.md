@@ -1,5 +1,161 @@
+# v0.12
+26/12/26
+
+*Relays and Polish*
+
+## New Features:
+
+-> Added 'EVENT_ADD_OBJECT' and 'EVENT_DELETE_OBJECT' GameEvents to add/delete specific objects by name.
+
+-> Animation files can now have additional commands applied to loaded Sprites, such as 'setname' for changing the name of a Sprite, 'pixelmode'/'linearmode'
+to modify how the renderer scales the Sprites, etc.
+
+-> Added LogicRelays. These are LevelFlag Objects that trigger a GameEvent when a specific condition, or set of conditions are met. For example:
+```
+LogicRelay: "TestRelayName" (Object.Exists("Ceiling")) and ((Object.Health("Ceiling") < 1) or (GameFlag("Earthquake") > 0))
+{ 
+   GameEventTrigger: "Delete Object"   { String "name" = "Ceiling", triggerOnce = true }  
+   ->                "Play Sound"      { String "path" = "Crash.mp3", float "volume" = 1.0 }
+}
+```
+This example demonstrates a LogicRelay that triggers when an Object named 'Ceiling' has its health below 1 or the GameFlag 'BuildingDamage' is 1, as long as it exists. 
+On triggering, it deletes the Object and plays a sound. Any number of GameEvents can be chained together with the '->' operator. It is also set to trigger only once.
+Objects, GameFlags, and more can trigger GameEvents using relays, allowing for complex level interactions.
+
+-> LevelData conditional load statements now also use the new conditional system, and multiple conditions can be checked for with the same syntax as LogicRelays.
+Conditional load statements now use the keyword "If"/"LoadIf" instead of "If"/"IfVariable".
+
+-> GameEvent Triggers can now be connected in chains via LemonScript files, allowing one trigger to execeute many events in sequence. For example: 
+```
+GameEventTrigger: 2000, 0, 64, 64, 
+   "Console Command"     { String command = "say This_Is_The_First_Command!" }
+   ->    "Console Command"    { String command = "say This_Is_The_Second_Command!" }
+   ->    "Console Command"    { String command = "say This_Is_The_third_Command!" }
+```
+
+-> All Client's Cameras are now tracked when connected to a Server.
+
+-> Animations can now trigger GameEvents on specific frames, definable via AnimationData files.
+
+-> HealthComponents have been renamed to 'ObjectHealth' and can now create a seperated HitBox Object that can be positioned/shaped independently of the Object's 
+collision box. To use this, call "addObjectHealthWithHitbox()".
+
+-> Typed Input can now execute callback functions that you can provide when the user has entered their input.
+
+-> The console can now be moved around the screen by clicking and dragging.
+
+-> Added the ObjectReference data structure; it is used to store a referenced to a specific instance of an Object and can be used with associated functions to
+safely retreive, compare and delete Objects. 
+
+-> Added Animation Events; GameEvents that can be triggered by animations, which can be added via the LemonScript animation files.
+
+-> Added a standardised way of disabling/enabling Input detection, using EnableInput(), DisableInput(), and RestoreInputLevel(). Any time the input level 
+is set higher than some code block expects, all input is read as blank. In order to read inputs at level 1 for example, EnableInput(1) is called before checking, 
+and then RestoreInputLevel(1) is called to reset the level to what it was before. Similarly, if the level is to 2 running these functions at level 1 will not 
+allow them to re-enable input. The default level is 0, and UIElements operate on level 1. 
+This mecahnic is useful for things like menu elements that should take player input priority over game elements behind it.
+
+-> Added CustomBinds, a way of implementing console commands mapped to input keys at runtime. They can be created and destroyed with the 'Bind' and 'RemoveBind'
+console commands respectively.
+
+-> Added the '[LemonFile](Docs/Data_LemonFile.md)' data structure, used to hold a LemonScript's file contents in memory to be read and parsed. Files read this way now 
+load in their contents all at once and are closed, before decrypting (if necessary) the read data and passing it along to the text parsing code to operate on like before.
+Because of this, encryption/decryption is a simple implementation detail and the LemonScript text parsers can be used with regular text as well, as long as the data is
+fed in this same format.
+
+-> Added the InputManager and inputManager.c file, an encapsulation of all hardware input data and handler code for better organisation.
+
+-> Added Position2D, Rectangle2D, and ObjectReference data types as possible arguments for GameEvents, with ObjectReferences that reference TrackedObjects being 
+transmitted safely across the network in a way the receiver can understand.
+
+
+## Structure Changes
+
+-> Sprite loading functions such as 'loadSprite' and 'loadSpriteFromPath' no longer require a seperate file name and folder name to load their sprites, 
+instead they accept the entire path from the 'LemonData/Sprites/' folder.
+
+-> Replaced the BulletComponent with the HurtBox. The HurtBox is a generalised way to inflict damage/knockback on contact with the Object's hitbox.
+
+-> Comments within LemonScript files now use the '#' character instead of '>'.
+
+-> Animation files now read animation frame offset values differently. Instead of unlabelled numbers after the name of the sprite, a seperate bracketed statement can 
+define individual values with keywords, following the syntax of the PlaySound instruction.
+For Example
+```
+AddFrame:   StickMan_Parry   { XOffset: 15.5, rotation: 45.0, GameEvent: "Console Command" { String command = "say #"Triggered from animation!#"" } }
+
+```
+applies an XOffset and a rotation offset, but no YOffset on this frame. It also schedules a GameEvent to execute when this frame appears.
+
+-> The function 'StringsEqual' has been renamed to "StringEquals".
+
+-> File reading now uses the 'LemonFile' struct to be able to encrypt and decrypt lemon (.lem) files.
+
+-> Moved the 'GroundBox' and 'inAir' variables from the PhysicsBox into the PhysicsComponent.
+
+-> Added the CutsceneManager struct, used to encapsulate and control Cutscene data. The World struct now uses these instead of storing the data directly.
+
+-> Sprites are now allocated as a contiguous array into a Spriteset, to improve performance and memory use.
+
+-> CONFLAG_PROTECTED no longer has any effect on whether a command/variable gets transmitted over the network. If the command/variable should not be transmitted, 
+do not add the CONFLAG_SERVER_SIDE flag.
+
+-> The Buttons array and MouseInput struct are now contained within the new InputManager.
+
+-> The [Developer Console](Docs/Doc_DeveloperConsole.md) now uses the same interface as file-reading instead of its own text parser. This simplifies the code greatly
+and makes commands use the same scripting syntax as LemonScript.
+
+
+## Bug fixes/Improvements
+
+-> SceneActions that interact with Objects no longer need to search for their specific Object every Tick, instead they find the Object once and store a
+ObjectReference to it, and updating it if the Object gets deleted. This means significantly less Object searching during cutscenes. (This optimisation also
+applies to LogicRelays.)
+
+-> The rendering pipeline has been slightly optimised, instead of having to iterate through the ObjectList at most once per layer, it now utilises a
+rendering queue to require only iterating once, and only over Objects that will be rendered.
+
+-> CameraViews now correctly render when placed on the HUD layer.
+
+-> Improved ConsoleCommand and ConsoleVariable Network Packets to omit any unnecessary information.
+
+-> Network Packets are now smaller (.33kb -> .20kb) and TrackedObjects now do not get transmitted when out of a certain range (defined by 'CLIENT_VIEW_DISTANCE') 
+and only periodically update the Object and DisplayData structs (adjusted by 'TRACKED_OBJECT_RATE'), reducing bandwidth while minimally affecting output.
+
+-> An improvement made to the GameEvent Manager means bugs involving adding new GameEvents while executing other events no longer occur.
+
+-> The 'Kick' command can now also kick clients via their ID, by simply specifying a number outside of quotation marks instead of their username.
+
+-> The Async Audio Loader no longer iterates over all sounds, and instead works with a mutex-controlled queue. This improves efficiency and prevents potential race
+conditions.
+
+-> Fixed receiving incomplete Packets being read as normal and future received Packets becoming misaligned. Data can now be streamed via Packetabuffers when only
+portions of a Packet are received.
+
+-> Fixed the Background renderering incorrectly when the Camera is zoomed.
+
+-> Fixed minor Text rendering issues related to Camera zooming.
+
+-> Removed automatic file extension iteration. This means when loading a file, the engine will no longer attempt multiple different extensions if it cannot find a file
+with the given path. This improves performance and is also easier to understand. Now the path given will always be used, unless no extension is detected in the path, in
+which case a single default extension will be tried. 
+
+-> When typing input is activated, (via StartTyping()) the text supplied to render the input onto will now be automatically removed. (Previously this was something you
+would've had to have done manually, although there wouldn't be any risk of memory leakage, only text that lingers on screen after the user input has been entered.)
+
+-> Rendering now use a render queue instead of iterating over the Object list multiple times. This is a significant performance improvement across the board.
+
+-> Audio files that are too large will now be streamed, instead of loaded all at once.
+
+-> Any audio loaded on the Async Audio Loader will now also be cached, via a mutex lock.
+
+-> Files now remove all comments as they are opened, meaning any LemonScript parsing no longer needs to check for them.
+
+
 # v0.11
 05/09/26
+
+*Networking Update*
 
 ## New Features:
 
@@ -62,7 +218,7 @@ can be modified by the 'cheats' command.
 
 -> Animation playback can now skip frames (if enough time has passed) instead of always only advancing by one at a time.
 
--> PROVISIONAL: TextBoxes now store their GameEvents as data allocated on the heap, meaning the memory use of the data structure has been reduced significantly by default.
+-> TextBoxes now store their GameEvents as data allocated on the heap, meaning the memory use of the data structure has been reduced significantly by default.
 
 -> Fixed a small physics bug where momentum on an Object did not properly decay.
 
@@ -70,6 +226,7 @@ can be modified by the 'cheats' command.
 # v0.10
 12/04/26
 
+*Ticks and Text*
 Happy 1 year anniversary!
 
 ## New Features:
@@ -237,6 +394,8 @@ process for a noticable amount of time.
 # v0.09
 05/03/26
 
+*The Component Update*
+
 ## New Features:
 
 -> Added conditional commands to the level loading routine.
@@ -322,6 +481,8 @@ the current filereader version is in the header. Current version: 'FRV<1>'
 
 # v0.08
 16/01/26
+
+*Hardware rendering and Cutscenes*
 
 ## New Features:
 
@@ -418,6 +579,8 @@ four slashes method, animation files can now use '>' for comments and ENDFILE to
 
 # v0.07
 21/09/25
+
+*64-bit Upgrade*
 
 ## New Features:
 
@@ -526,6 +689,8 @@ previous position and current position is used.
 # v0.06:
 15/07/25
 
+*Animations and transparency*
+
 ## Internal Structure changes:
 
    -> Separated the objectState enum into two enums: objectState and currentAction. ObjectState can be used to control what the object should do at 
@@ -625,6 +790,8 @@ previous position and current position is used.
 
 # v0.05:
 10/06/25
+
+*UI and LevelFlags*
 
 ## Internal Structure changes:
 

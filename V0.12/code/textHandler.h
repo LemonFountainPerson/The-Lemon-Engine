@@ -1,0 +1,147 @@
+EXPORT void StartTyping(SDL_Window *window, Text *inputTypingText, TextList *textSource, TypedInputCallback callback);
+
+EXPORT void StopTyping(SDL_Window *window);
+
+EXPORT void PauseTyping(SDL_Window *window);
+
+EXPORT void ResumeTyping(SDL_Window *window);
+
+EXPORT void UpdateTyping(SDL_Window *window, TypedInput *userInput, World *GameWorld);
+
+EXPORT void InputTyping(const char input[], TypedInput *dest);
+
+void SetCursorPos(void);
+
+void ClearTypedInput(TypedInput *input);
+
+
+int UpdateUIText(World *GameWorld, Object *UIText);
+
+TextBox* SayText(const char inputPhrase[], const char Portrait[], TextPreset inputPreset, World *GameWorld);				// Equivalent to calling createText and then applyTextPresets
+
+//TextBox* SayTextOption(const char inputPhrase[], const char Portrait[], TextPreset inputPreset, World *GameWorld, int numberOfOptions, ...);
+
+int SayTextAndTriggerEvent(const char inputPhrase[], const char Portrait[], TextPreset inputPreset, World *GameWorld, GameEvent *inputEvent);
+
+TextBox* SayTextOption(const char inputPhrase[], const char Portrait[], TextPreset inputPreset, World *GameWorld);
+
+bool AddTextOption(TextBox *input, const char optionText[], GameEvent *event, World *GameWorld);
+
+
+int ApplyTextPresets(TextBox *inputText, World *GameWorld);
+
+int insertLineBreaks(char *input, int maxLength);
+
+void removeControlCharacters(TextBox *input, int characterCount);
+
+
+int updateTextBoxes(World *GameWorld);
+
+int TextInteraction(TextBox *currentText, World *GameWorld);
+
+int handleOptionPrompt(TextBox *inputText, World *GameWorld);
+
+int displayText(TextBox *currentText, World *GameWorld);
+
+int displayNextCharacter(TextBox *inputText, World *GameWorld);
+
+void setTextBoxColor(TextBox *inputText, int *decodedIndex);
+
+int playTextVoice(TextBox *currentText);
+
+Text* placeTextCharacter(TextBox *input, int decodedChar, World *GameWorld);
+
+
+Text* AddText(const char *textPhrase, float xPos, float yPos, World *GameWorld);
+
+Text* AddTextWithName(const char textPhrase[], const char name[], float xPos, float yPos, World *GameWorld);
+
+Text* getTextWithName(const char name[], World *GameWorld);
+
+Text* AddTextWithFont(const char textPhrase[], float xPos, float yPos, const char *desiredFont, World *GameWorld);
+
+
+void ModifyText(Text *input, const char newPhrase[]);
+
+void ModifyTextWithName(const char name[], const char newPhrase[], World *GameWorld);
+
+void AttachTextToObject(Text *input, Object *obj);
+
+void AttachTextWithNameToObject(const char name[], Object *input, World *GameWorld);
+
+void MoveText(Text *input, float xPos, float yPos);
+
+void MoveTextWithName(const char name[], float xPos, float yPos, World *GameWorld);
+
+void SetTextTransparency(Text *input, float transparency);
+
+void SetTextWithNameTransparency(const char name[], float transparency, World *GameWorld);
+
+void SetTextColour(Text *input, SDL_Color colour);
+
+void SetTextColourWithName(const char name[], SDL_Color colour, World *GameWorld);
+
+void SetTextWrapWidth(Text *input, int wrapWidth);
+
+void SetTextName(Text *input, const char name[]);
+
+int RemoveText(Text *input, World *GameWorld);
+
+int RemoveTextFromList(Text *input, TextList *list);
+
+int RemoveTextWithName(const char name[], World *GameWorld);
+
+void RemoveConsoleText(void);
+
+
+
+void InitialiseTextList(TextList *input);
+
+void printTextListinfo(TextList *list, const char name[]);
+
+void RemoveAllTexts(World *GameWorld);
+
+void RemoveObjectDebugTexts(void);
+
+void RemoveAttachedTexts(Object *input, World *GameWorld);
+
+
+void InitialiseFontList(FontList *input);
+
+void closeFont(Font *input);
+
+Font* loadFont(const char *desiredFont, const char *newName, World *GameWorld);
+
+Font* loadFontWithSize(const char *desiredFont, const char *newName, float pointSize, World *GameWorld);
+
+Font* getFont(const char *name, World *GameWorld);
+
+void setFontSize(const char *name, int size, World *GameWorld);
+
+
+void cleanUpTexts(TextList *list);
+
+void cleanUpFonts(FontList *input);
+
+void cleanUpTextData(RenderFrame *ScreenData);
+
+
+
+int initialiseTextCharacter(Object *inputCharacter, char charValue, World *GameWorld);
+
+Object* createTextBoxSprite(float xPos, float yPos, const char textBoxName[], World *GameWorld);
+
+Object* createTextBoxPortrait(TextBox *inputText, PortraitPosition position, World *GameWorld);
+
+
+int mapTextToCharacter(Object *inputText, int characterValue);
+
+float getCharacterSpacing(char input);
+
+
+int endTextBox(TextBox *text, World *GameWorld);
+
+int deleteTextBox(TextBox *input, CutsceneManager *manager);
+
+
+TextBox* getCurrentTextBox(CutsceneManager *manager);

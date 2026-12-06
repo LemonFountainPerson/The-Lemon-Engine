@@ -1,0 +1,4 @@
+LEMONSCRIPT<1>--ANIMATION--
+AddSprite: 	Objects/Grass_Angle_Small		SCALE 
+AddSprite: 	Objects/Grass_Angle_Medium		SCALE 
+AddSprite: 	Objects/Grass_Angle_Large		SCALE 

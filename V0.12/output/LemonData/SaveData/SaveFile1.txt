@@ -1,0 +1,5 @@
+V0.12--SAVE_DATA--
+Level: 1
+GameFlags: {
+"flag1": 0 }
+ENDFILE

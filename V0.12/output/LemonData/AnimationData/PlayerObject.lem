@@ -1,0 +1,75 @@
+LEMONSCRIPT<1>--ANIMATION--
+AddSprite:	Player/StickMan.png		SCALE 	
+AddSprite:	Player/StickMan_Jump.png	SCALE 	{ setname "StickManBall" }
+AddSprite:	Player/StickMan_Fall.png	SCALE 	
+AddSprite:	Player/StickMan_Walk1.png	SCALE 	
+AddSprite:	Player/StickMan_Walk2.png	SCALE 
+AddSprite:	Player/StickMan_Walk3.png	SCALE 
+AddSprite:	Player/StickMan_Walk4.png	SCALE 
+AddSprite:	Player/StickMan_Run1.png	SCALE 
+AddSprite:	Player/StickMan_Run2.png	SCALE 
+AddSprite:	Player/StickMan_Run3.png	SCALE 
+AddSprite:	Player/StickMan_Run4.png	SCALE 	
+AddSprite:	Player/StickMan_Parry.png	SCALE 	
+AddSprite:	Player/StickMan_ParryAir.png	SCALE 	
+
+NewAnimation:	Stand		10
+AddFrame:	StickMan
+
+
+NewAnimation:	Jump	30
+AddFrame:	StickManBall	
+AddFrame:	StickManBall		{ rotation: 30 }
+AddFrame:	StickManBall		{ rotation: 60 }
+AddFrame:	StickManBall		{ rotation: 90 }
+AddFrame:	StickManBall		{ rotation: 120 } 
+AddFrame:	StickManBall		{ rotation: 150 }
+AddFrame:	StickManBall		{ rotation: 180 }
+AddFrame:	StickManBall		{ rotation: 210 }
+AddFrame:	StickManBall		{ rotation: 240 } 
+AddFrame:	StickManBall		{ rotation: 270 }
+AddFrame:	StickManBall		{ rotation: 300 }
+
+
+NewAnimation: Walk 30
+AddFrame:	StickMan_Walk1	
+AddFrame:	StickMan_Walk2
+AddFrame:	StickMan_Walk3
+AddFrame:	StickMan_Walk4	
+AddFrame:	StickMan_Walk3
+AddFrame:	StickMan_Walk2
+AddFrame:	StickMan_Walk1
+
+NewAnimation: Run 30
+AddFrame:	StickMan_Run1
+AddFrame:	StickMan_Run2
+AddFrame:	StickMan_Run3	
+AddFrame:	StickMan_Run4	{ GameEvent: "Add Particle" { int "animation" = 1, position "pos" = (0.0, -20.0) }  }
+AddFrame:	StickMan_Run4
+AddFrame:	StickMan_Run2
+AddFrame:	StickMan_Run1
+
+
+NewAnimation: Fall 30
+AddFrame:	StickMan_Fall
+
+NewAnimation: Parry 30
+AddFrame:	StickMan_Parry #{ GameEvent: "Freeze" { float "duration" = 0.3 } }
+
+  
+NewAnimation: ParryAir 30
+AddFrame:	StickMan_ParryAir 
+
+NewAnimation: ParryHit 30
+AddFrame:	StickMan_Parry 
+
+NewAnimation: ParryHitAir 30
+AddFrame:	StickMan_ParryAir
+
+NewAnimation: Attack 30
+AddFrame: StickMan_Attack1
+AddFrame: StickMan_Attack2
+AddFrame: StickMan_Attack3 { GameEvent: "Add HurtBox" { rectangle "box" = (32, 0, 64, 64), int "damage" = 50, int "lifetime" = 5 } }
+# etc.
+
+ENDFILE

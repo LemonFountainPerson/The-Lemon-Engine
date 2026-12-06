@@ -1,0 +1,41 @@
+LEMONSCRIPT<1>--ANIMATION--
+
+AddSprite: 	Particles/Sparkle1		SINGLE
+AddSprite: 	Particles/Sparkle2		SINGLE
+AddSprite: 	Particles/Sparkle3		SINGLE
+AddSprite: 	Particles/Sparkle4		SINGLE
+AddSprite: 	Particles/Sparkle5		SINGLE
+AddSprite: 	Particles/Sparkle6		SINGLE
+AddSprite: 	Particles/Sparkle7		SINGLE
+
+NewAnimation: 	Sparkle		30
+AddFrame:	Sparkle1
+AddFrame:	Sparkle2  
+AddFrame:	Sparkle3 
+AddFrame:	Sparkle4
+AddFrame:	Sparkle5
+AddFrame:	Sparkle6
+AddFrame:	Sparkle7
+
+ENDFILE
+
+
+AddSprite: 	static1		Particles	SINGLE
+AddSprite: 	static2		Particles	SINGLE
+AddSprite: 	static3		Particles	SINGLE
+AddSprite: 	static4		Particles	SINGLE
+AddSprite: 	static5		Particles	SINGLE
+AddSprite: 	static6		Particles	SINGLE
+AddSprite: 	static7		Particles	SINGLE
+AddSprite: 	static8		Particles	SINGLE
+
+
+NewAnimation: 	Static		24
+AddFrame:	static1
+AddFrame:	static2
+AddFrame:	static3
+AddFrame:	static4
+AddFrame:	static5
+AddFrame:	static6
+AddFrame:	static7
+AddFrame:	static8

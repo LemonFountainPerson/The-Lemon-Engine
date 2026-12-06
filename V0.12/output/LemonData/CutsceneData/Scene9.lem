@@ -1,0 +1,45 @@
+LEMONSCRIPT<1>--CUTSCENE_DATA--
+StaticScene: false  	# decides whether the game pauses for the cutscene
+SetCameraMode: 2    	# Sets camera mode to free roam so that it is not tied to player
+SetCameraPos: 1500 1200
+createActor: "Mysterious block" 1 1700.0 1060.0
+
+Wait 0.25
+
+SayTextOption: "A Test cutscene from a FILE? HUH!?"	NO_PORTRAIT  2  
+		{ "Play cutscene 2"	    "Play Cutscene"   { String: "cutsceneName" = "Scene2" }
+		"play cutscene 9"	    "Play Cutscene"   { "cutsceneName" = "Scene9" }
+		"Do nothing" }
+
+SayText: "Hello!" NO_PORTRAIT
+
+PlaceInvisibleWall: 1000, 64, 2, 10  # places an invisible wall at coords specified with size specified
+
+SetChannelVolume: 1 1.0
+
+createActor: "Mysterious block" 1 1700.0 1060.0 
+setActorSize: "Mysterious block" 96 32
+animateActorAndWait: "Player" Jump 4
+
+animateActor: "Mysterious block" Hurt 200
+
+
+Repeat: 25
+{
+	moveActorX: "Mysterious block" 3
+	moveActorY: "Mysterious block" 3
+}
+
+RepeatWhile: (Object("Mysterious block").Exists)
+{
+	moveActorX: "Mysterious block" 1
+}
+
+
+TriggerGameEvent: "Chat Message"             { String: "message" = "This is my message. Hello World!"
+						Integer: "speaker" = 0 }
+
+
+ENDFILE
+
+

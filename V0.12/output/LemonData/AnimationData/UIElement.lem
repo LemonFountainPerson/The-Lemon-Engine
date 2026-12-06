@@ -1,0 +1,19 @@
+LEMONSCRIPT<1>--ANIMATION--
+>AddSprite:	Objects/Option_Cursor			SINGLE
+
+AddSprite:	UIElements/BackOption			SINGLE_FULL_ALPHA
+AddSprite:	UIElements/BackOption_Highlighted	SINGLE_FULL_ALPHA
+AddSprite:	UIElements/ResumeGame			SINGLE_FULL_ALPHA
+AddSprite:	UIElements/ResumeGame_Highlighted	SINGLE_FULL_ALPHA
+AddSprite: 	UIElements/Settings 			SINGLE_FULL_ALPHA
+AddSprite:	UIElements/Settings_Highlighted		SINGLE_FULL_ALPHA
+AddSprite:	UIElements/QuitGame			SINGLE_FULL_ALPHA
+AddSprite:	UIElements/QuitGame_Highlighted		SINGLE_FULL_ALPHA
+AddSprite: 	UIElements/VideoSettings 		SINGLE_FULL_ALPHA
+AddSprite:	UIElements/VideoSettings_Highlighted	SINGLE_FULL_ALPHA
+AddSprite: 	UIElements/SoundSettings 		SINGLE_FULL_ALPHA
+AddSprite:	UIElements/SoundSettings_Highlighted	SINGLE_FULL_ALPHA
+
+AddSprite:	Objects/FadeOut			SINGLE_FULL_ALPHA
+
+AddSprite:	MouseCursor			SINGLE_FULL_ALPHA 

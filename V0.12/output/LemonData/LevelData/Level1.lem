@@ -1,0 +1,84 @@
+LEMONSCRIPT<1>--LEVEL_DATA--
+Preset:  "Preset1"
+#LVFLAG: StartCutscene, "Scene8"
+
+#		ID	XPos	YPos	Arg1	Arg2	Arg3	
+OBJECT:		Spring	2600	0	30	0
+OBJECT:		1	0	-32	48000	1	2 {setname "floor"}
+OBJECT:		1	1000	96	32	32	1 {setname "brick", SetParent "floor" }
+OBJECT:	Door	1472	1120	3264	64	
+LVFLAG:	PLAYERPOSITION, 3500, 64
+
+LVFLAG:	SETBGTRIGGER,	4600, 0, 32, 4000, 1, 1	
+
+# Obstacle course
+OBJECT:		1	4064 0 2 4 4	 {setname "obs 1"}
+OBJECT:		1	4448 0 2 6 4 	 {setname "obs 2"}
+OBJECT:		1	4832 64 2 6 4 	 {setname "obs 3"}
+OBJECT:		1	5216 64 2 8 4 	 {setname "obs 4"}
+OBJECT:		1	5600 0 2 12 4    {setname "obs 5"}
+OBJECT:		1	5984 320 24 2 4  {setname "obs 6"}
+OBJECT:		1	6368 300 24 2 4  {setname "obs 7"}
+OBJECT:		1	6000 400 24 2 2  {setname "obs 8"}
+OBJECT:		1	6200 260 24 2 2  {setname "obs 9"}
+
+OBJECT:	GateSwitch,	750	0	1	0
+OBJECT:	GateSwitch,	296	0	1	1
+OBJECT:	GateSwitchTimed, 496	0	1	1,	300	
+OBJECT:	VerticalGate,	608	0	1	6
+OBJECT:	1	608	132	2	13	1		
+
+OBJECT:	2	3000	0	192	64
+OBJECT:	1	3192	0	8	2	1
+OBJECT:	2	3428	0	256	64	{ FlipX }
+
+OBJECT:	LevelDoor	1472	0	0 	900	
+
+		
+OBJECT:	MovingPlatform_Horizontal	2500	128	4064	6	105 #{TrackOverNetwork}
+
+
+OBJECT:	2	6500	0	128	192	
+OBJECT:	2	6628	0	128	192	{ FlipX }	
+OBJECT:	2	7032	0	192	320	
+OBJECT:	1	7224	256	12	2	1
+OBJECT:	2	7596	0	192	320	{ FlipX }
+OBJECT:	3	7640	96	5	1
+OBJECT:		2	8800	0	2048	1024	{ FlipX }
+OBJECT:		2	9800	0	2048	1024	1
+OBJECT:		2	8800	0	2048	1024	1
+OBJECT:		2	9000	0	2048	1024	{ FlipX }
+OBJECT:		2	10000	0	2048	1024	1
+OBJECT:		2	11000	0	2048	1024	1
+OBJECT:	1,	10000,	0,	192,	48, 	{ UNSOLID, TOBACKGROUND }
+OBJECT:	MovingPlatform_Vertical	2664	192	600	8	60	
+OBJECT:	MovingPlatform_Vertical	7664	192	600	6	100
+OBJECT: BasicEnemy 2000 0	{ setname "Guy", TrackOverNetwork }	
+
+#LVFLAG: PLAYSOUND, 	"Music\StartUp", 0.4	
+
+#LVFLAG: LevelTriggerSEAMLESS, 3000 0 64 1024 0
+
+SetGameFlag: "flag1" 2		# will create the flag if does not already exist
+SetGameFlag: "flag2" 0
+OBJECT: 1 0 0 0	{ setname "Me" }
+
+LVFLAG: DeleteBodyTrigger, -300, 0, 128, 3000   # deletes all 'body' objects it touches; typically players, enemies, npcs, etc.
+
+LogicRelay: "TestRelay" (Object.Exists("Player")) and (CurrentTick() > 60)
+{
+	GameEvent: "Console Command"		{ String command = "say \"This Is The Second Command!\" " }
+	-> 	"Console Command"		{ String command = "say This_Is_The_Fourth_Command!" }
+}
+
+GameEventTrigger: 2000 0 64 64 "Add Object" {String "name" = "EXAMPLE_OBJECT", Int "ObjectID" = 1} { setname "Trigger" }
+
+LoadIf: (GameFlag("flag1") == 2) and (Object.Exists("Me"))
+{ 	
+	GameEvent: "Delete Object"	{ String "name" = "Me" }
+	REPEAT: times = 60, XOffset = 64, times = 60, YOffset = 64
+	{ Coin 2200 192 {SetName "GenericCoin" } } 
+	LVFLAG: IncrementGameFlag "flag1"
+}
+
+ENDFILE
