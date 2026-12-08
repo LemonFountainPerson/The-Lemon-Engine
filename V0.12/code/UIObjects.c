@@ -81,7 +81,7 @@ void adjustHUD(int prevScreenWidth, int prevScreenHeight, RenderFrame *ScreenDat
 
 
 	
-	Font *fontList = GameWorld->FontList.fonts;
+	Font *fontList = GameWorld->TextSystem.fonts;
 	float oldSize = 0;
 
 	for (int i = 0; i < MAX_LOADED_FONTS; i++)
@@ -92,31 +92,6 @@ void adjustHUD(int prevScreenWidth, int prevScreenHeight, RenderFrame *ScreenDat
 			TTF_SetFontSize(fontList[i].font, oldSize * differenceValueY);
 		}
 	}
-
-	// Text *textList = GameWorld->TextList.texts;
-
-	// for (int i = 0; i < MAX_TEXTS; i++)
-	// {
-	// 	if (textList[i].text != NULL)
-	// 	{
-	// 		textList[i].xPos *= differenceValueX;
-	// 		textList[i].yPos *= differenceValueY;
-	// 	}
-	// }
-
-	//TextSettings.defaultTextPointSize *= differenceValueX;
-
-	// TextBox *textBox = GameWorld->TextQueue;
-	// if (textBox != NULL && textBox->boxPtr != NULL)
-	// {
-	// 	PhysicsBox *box = textBox->boxPtr->ObjectBox;
-	// 	box->xPos *= differenceValueX;
-	// 	box->yPos *= differenceValueY;
-		// box->xSize *= differenceValueX;
-		// box->ySize *= differenceValueY;
-		// textBox->TextSize *= differenceValueX;
-		// textLengthSize *= differenceValueX;
-	// }
 
 	return;
 }

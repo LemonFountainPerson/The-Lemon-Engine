@@ -71,6 +71,8 @@ int applyDisableFullscreen(RenderFrame *ScreenData, Camera *inputCamera, World *
 int validateScreenDimensions(RenderFrame *ScreenData);
 
 
+void removeGameEventArg(GameEvent *input, const char name[]);
+
 void addGameEventInt(GameEvent *input, const char name[], int val);
 
 int getGameEventInt(GameEvent *input, const char name[]);

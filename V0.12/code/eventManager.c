@@ -980,6 +980,27 @@ int getGameEventNamedArg(GameEvent *input, const char name[], ArgType type)
 	return -1;
 }
 
+void removeGameEventArg(GameEvent *input, const char name[])
+{	
+	if (input == NULL || name == NULL)
+	{
+		return;
+	}
+
+	GameEventArg *args = input->args;
+
+	for (int i = 0; i < EVENT_VAR_COUNT; i++)
+	{
+		if (StringEquals(args[i].name, name))
+		{
+			args[i].type = ARG_UNUSED;
+			return;
+		}
+	}
+
+	return;
+}
+
 void addGameEventInt(GameEvent *input, const char name[], int val)
 {
 	GameEventArg *newArg = addGameEventNamedArg(input, name, ARG_INTEGER);
@@ -1121,11 +1142,6 @@ Uint64 getGameEventTick(GameEvent *input, const char name[])
 
 void addGameEventObject(GameEvent *input, const char name[], Object *obj)
 {
-	if (obj == NULL)
-	{
-		return;
-	}
-
 	GameEventArg *newArg = addGameEventNamedArg(input, name, ARG_OBJECT);
 	if (newArg == NULL)
 	{

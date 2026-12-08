@@ -824,12 +824,17 @@ void writeGameFlagsToFile(FILE *fPtr)
 {
 	fwrite("\nGameFlags \n{\n", sizeof(char), 14, fPtr);
 	char string[MAX_LEN * 2] = {0};
+	char value[MAX_LEN] = {0};
 	for (int i = 0; i < GAME_FLAG_COUNT; i++)
 	{
 		if (GameFlags[i].name[0] != '\0')
 		{
-			snprintf(string, MAX_LEN * 2, "	\"%s\": %d\n", GameFlags[i].name, GameFlags[i].value);
-			fwrite(string, sizeof(char), strlen(string), fPtr);
+			strcpy(string, "	\"");
+			LemonStrcat(string, GameFlags[i].name, MAX_LEN * 2);
+			LemonStrcat(string, "\": ", MAX_LEN * 2);
+			snprintf(value, MAX_LEN, "%d\n", GameFlags[i].value);
+			int length = LemonStrcat(string, value, MAX_LEN * 2);
+			fwrite(string, sizeof(char), length, fPtr);
 		}
 	}
 	fwrite("}\n\n", sizeof(char), 3, fPtr);
@@ -1611,6 +1616,13 @@ int loadLevelFlag(char keyword[MAX_LEN], World *GameWorld, LemonFile *file)
 
 		SetSize(trigger, xSize, ySize);
 		GoTo(trigger, xPos, yPos);		
+	}
+	else if (strcmp(keyword, "gameevent") == 0)
+	{
+		GameEvent newEvent = {0};
+		getNextArgGameEvent(file, &newEvent);
+
+		triggerGameEvent(&newEvent, GameWorld);		
 	}
 	else if (strcmp(buffer, "deleteobjecttrigger") == 0)
 	{
@@ -2562,12 +2574,13 @@ bool getNextArgGameEvent(LemonFile *file, GameEvent *newEvent)
 
 	if (inputEvent == NO_EVENT || inputEvent == UNDEFINED_EVENT)
 	{
+		newEvent->EventID = NO_EVENT;	
 		file->index = filePos;
 		return false;
 	}
 
 	memset(newEvent, 0, sizeof(GameEvent));
-	newEvent->EventID = inputEvent;			// if succesful, set ID of empty slot
+	newEvent->EventID = inputEvent;			// if successful, set ID of empty slot
 	newEvent->clientID = eventNetworkingPermission(inputEvent);
 
 	filePos = file->index;

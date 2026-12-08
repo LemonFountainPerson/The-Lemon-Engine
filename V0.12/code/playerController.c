@@ -365,7 +365,7 @@ int PlayerJump(PlayerData *Player, bool jump, World *GameWorld)
 		if (Player->jumpProgress < 1)
 		{
 			PlaySound("Player/Jump", PLAYER_SFX, 0.8);
-			PlayNewAnimation("Jump", PlayerDisplay, GameWorld);
+			PlayNewAnimation("Jump", PlayerDisplay);
 			SetAnimationLoopCount(0, PlayerDisplay);
 			PlayerBox->yVelocity = Player->jumpForce;
 			Player->jumpHeld = true;
@@ -467,11 +467,11 @@ int animatePlayer(PlayerData *Player, World *GameWorld)
 	{
 		if (inAir == 0)
 		{
-			SwitchAnimation("Parry", PlayerDisplay, GameWorld);
+			SwitchAnimation("Parry", PlayerDisplay);
 		}
 		else
 		{
-			SwitchAnimation("ParryAir", PlayerDisplay, GameWorld);	
+			SwitchAnimation("ParryAir", PlayerDisplay);	
 		}
 
 		return LEMON_SUCCESS;
@@ -481,11 +481,11 @@ int animatePlayer(PlayerData *Player, World *GameWorld)
 	{
 		if (inAir == 0)
 		{
-			SwitchAnimation("ParryHit", PlayerDisplay, GameWorld);
+			SwitchAnimation("ParryHit", PlayerDisplay);
 		}
 		else
 		{
-			SwitchAnimation("ParryHitAir", PlayerDisplay, GameWorld);	
+			SwitchAnimation("ParryHitAir", PlayerDisplay);	
 			PlayerBox->yVelocity = 1.0;
 		}
 
@@ -499,7 +499,7 @@ int animatePlayer(PlayerData *Player, World *GameWorld)
 
 	if (inAir > 0)
 	{
-		PlayNewAnimation("Fall", PlayerDisplay, GameWorld);
+		PlayNewAnimation("Fall", PlayerDisplay);
 		SetAnimationLoopCount(0, PlayerDisplay);
 
 		return LEMON_SUCCESS;
@@ -507,15 +507,15 @@ int animatePlayer(PlayerData *Player, World *GameWorld)
 
 	if (fabs(PlayerBox->forwardVelocity) > 7.0)
 	{
-		PlayNewAnimation("Run", PlayerDisplay, GameWorld);
+		PlayNewAnimation("Run", PlayerDisplay);
 	}
 	else if (fabs(PlayerBox->forwardVelocity) > 0.03)
 	{
-		PlayNewAnimation("Walk", PlayerDisplay, GameWorld);
+		PlayNewAnimation("Walk", PlayerDisplay);
 	}
 	else
 	{
-		PlayNewAnimation("Stand", PlayerDisplay, GameWorld);
+		PlayNewAnimation("Stand", PlayerDisplay);
 	}
 
 	SetAnimationLoopCount(0, PlayerDisplay);

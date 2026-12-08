@@ -25,6 +25,7 @@ typedef enum LemonKey
 	LMN_TAB,
 	LMN_LSHIFT,
 	LMN_RSHIFT,
+	LMN_DELETE,
 	LMN_BACKSPACE,
 	LMN_COMMA,
 	LMN_PERIOD,
@@ -1158,6 +1159,14 @@ typedef struct TextList
 	int count;
 } TextList;
 
+typedef struct TextSystem
+{
+	Text texts[MAX_TEXTS];
+	int textCount;
+	Font fonts[MAX_LOADED_FONTS];
+	int fontCount;
+} TextSystem;
+
 
 typedef struct TextBox 
 {
@@ -1480,8 +1489,7 @@ typedef struct World
 
 	BackgroundData WorldBackground;
 
-	TextList TextList;
-	FontList FontList;
+	TextSystem TextSystem;
 
 	int GamePaused;
 	int level;
@@ -1873,7 +1881,7 @@ typedef struct TextConfig
 	float cursorXPos;
 	float cursorYPos;
 	Text *typingText;
-	TextList *typingTextSource;
+	TextSystem *typingTextSource;
 	TypedInputCallback typingCallback;
 } TextConfig;
 
@@ -1949,8 +1957,7 @@ typedef struct CustomBindings
 
 typedef struct DebugConfig
 {
-	Font DebugFont;
-	TextList DebugTextList;
+	TextSystem DebugTexts;
 	SDL_Color DebugTextColour;
 	float DebugTextPointSize;
 

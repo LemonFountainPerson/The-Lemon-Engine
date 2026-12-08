@@ -1,4 +1,4 @@
-EXPORT void StartTyping(SDL_Window *window, Text *inputTypingText, TextList *textSource, TypedInputCallback callback);
+EXPORT void StartTyping(SDL_Window *window, Text *inputTypingText, TextSystem *textSource, TypedInputCallback callback);
 
 EXPORT void StopTyping(SDL_Window *window);
 
@@ -56,9 +56,9 @@ Text* AddText(const char *textPhrase, float xPos, float yPos, World *GameWorld);
 
 Text* AddTextWithName(const char textPhrase[], const char name[], float xPos, float yPos, World *GameWorld);
 
-Text* getTextWithName(const char name[], World *GameWorld);
+Text* getTextWithName(const char name[], TextSystem *system);
 
-Text* AddTextWithFont(const char textPhrase[], float xPos, float yPos, const char *desiredFont, World *GameWorld);
+Text* AddTextWithFont(const char textPhrase[], float xPos, float yPos, const char *desiredFont, TextSystem *system);
 
 
 void ModifyText(Text *input, const char newPhrase[]);
@@ -85,43 +85,40 @@ void SetTextWrapWidth(Text *input, int wrapWidth);
 
 void SetTextName(Text *input, const char name[]);
 
-int RemoveText(Text *input, World *GameWorld);
+int RemoveTextFromWorld(Text *input, World *GameWorld);
 
-int RemoveTextFromList(Text *input, TextList *list);
+int RemoveText(Text *input, TextSystem *system);
 
-int RemoveTextWithName(const char name[], World *GameWorld);
+int RemoveTextWithName(const char name[], TextSystem *system);
 
 void RemoveConsoleText(void);
 
 
 
-void InitialiseTextList(TextList *input);
+void InitialiseTextSystem(TextSystem *input);
 
-void printTextListinfo(TextList *list, const char name[]);
+void printTextListinfo(TextSystem *sys, const char name[]);
 
-void RemoveAllTexts(World *GameWorld);
+void RemoveAllTextsFromWorld(World *GameWorld);
 
 void RemoveObjectDebugTexts(void);
 
 void RemoveAttachedTexts(Object *input, World *GameWorld);
 
 
-void InitialiseFontList(FontList *input);
 
-void closeFont(Font *input);
+void closeFont(Font *input, TextSystem *system);
 
-Font* loadFont(const char *desiredFont, const char *newName, World *GameWorld);
+Font* loadFont(const char *desiredFont, const char *newName, TextSystem *system);
 
-Font* loadFontWithSize(const char *desiredFont, const char *newName, float pointSize, World *GameWorld);
+Font* loadFontWithSize(const char *desiredFont, const char *newName, float pointSize, TextSystem *system);
 
-Font* getFont(const char *name, World *GameWorld);
+Font* getFont(const char *name, TextSystem *system);
 
-void setFontSize(const char *name, int size, World *GameWorld);
+void setFontSize(const char *name, int size, TextSystem *system);
 
 
-void cleanUpTexts(TextList *list);
-
-void cleanUpFonts(FontList *input);
+void cleanUpTextSystem(TextSystem *list);
 
 void cleanUpTextData(RenderFrame *ScreenData);
 

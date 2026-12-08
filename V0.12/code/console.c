@@ -15,14 +15,14 @@ void InitialiseConsole(void)
     InitialiseMessageLog(&DebugSettings.userInputHistory, 1);
     InitialiseCustomBindings(&DebugSettings.bindings);
 
-    // technically unnecessary, as DebugSettings is initialised to 0s but just in case
+    // technically unnecessary, as DebugSettings is initialised to all 0 but just in case
     DebugSettings.ConsoleText[0].text = NULL;
     DebugSettings.ConsoleText[1].text = NULL;
 
     DebugSettings.consoleXPos = -(consoleWidth / 2.0);
 	DebugSettings.consoleYPos = -(consoleHeight / 2.0);
 
-	AddCustomBinding('P', "say \"line 1 \n line 2 \n line 3? \n line 4!!! \n line 5...\"", &DebugSettings.bindings);
+	AddCustomBinding('P', "say \"You pressed P!\"", &DebugSettings.bindings);
 
     return;
 }
@@ -1421,11 +1421,11 @@ FuncResult ConsoleCommand_List(LemonFile *input, World *GameWorld)
 	}
 	else if (strcmp(arg, "text") == 0)
 	{
-		printTextListinfo(&GameWorld->TextList, "TextList");
+		printTextListinfo(&GameWorld->TextSystem, "TextList");
 	}
 	else if (strcmp(arg, "fonts") == 0)
 	{
-		Font *list = GameWorld->FontList.fonts;
+		Font *list = GameWorld->TextSystem.fonts;
 
 		for (int i = 0; i < MAX_LOADED_FONTS; i++)
 		{
@@ -1441,7 +1441,7 @@ FuncResult ConsoleCommand_List(LemonFile *input, World *GameWorld)
 	}
 	else if (strcmp(arg, "debugtext") == 0)
 	{
-		printTextListinfo(&DebugSettings.DebugTextList, "Debug Textlist");
+		printTextListinfo(&DebugSettings.DebugTexts, "Debug Textlist");
 	}
 	else if (strcmp(arg, "spritesets") == 0)
 	{
@@ -1712,7 +1712,7 @@ FuncResult ConsoleCommand_DebugText(LemonFile *input, World *GameWorld)
 
 	if (strcmp(arg, "info") == 0)
 	{
-		printTextListinfo(&DebugSettings.DebugTextList, "TextList");
+		printTextListinfo(&DebugSettings.DebugTexts, "TextList");
 	}
 	else 
 	{

@@ -19,6 +19,9 @@
 
 #include "config.h"
 #include "dataStructs.h"
+#include "LemonMain.h"
+#include "InputManager.h"
+#include "debug.h"
 #include "gameObjects.h"
 #include "ObjectManager.h"
 #include "drawScreen.h"
@@ -29,8 +32,6 @@
 #include "eventManager.h"
 #include "UIObjects.h"
 #include "textHandler.h"
-#include "LemonMain.h"
-#include "InputManager.h"
 #include "fileLoader.h"
 #include "cutsceneManager.h"
 #include "console.h"

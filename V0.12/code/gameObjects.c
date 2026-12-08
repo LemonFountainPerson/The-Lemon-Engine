@@ -139,7 +139,7 @@ void InitialiseObject(Object *newObject, int arg1, int arg2, int arg3, World *Ga
 		newObject->arg1 = arg1;
 		newObject->arg2 = arg2;
 		newObject->arg3 = 1;
-		PlayObjectAnimation("Coin_Spin", newObject, GameWorld);
+		PlayObjectAnimation("Coin_Spin", newObject);
 		SetAnimationLoopCount(0, &newObject->ObjectDisplay);
 		snapPositionToTileGrid(newObject);
 		break;
@@ -1763,7 +1763,31 @@ int UpdateObjectDisplay(Object *inputObject, float deltaTime, World *GameWorld)
 	
 	DisplayData *inputDisplay = getDisplay(inputObject);
 
+	// inject caller object reference
+	int i = 0;
+	Animation *currentAnim = inputDisplay->animationBuffer;
+	if (currentAnim != NULL)
+	{
+		while (i < currentAnim->eventCount)
+		{
+			addGameEventObject(&currentAnim->animationEvents[i].event, "Caller", inputObject);
+			i++;
+		}
+	}
+
 	iterateAnimation(inputDisplay, deltaTime, GameWorld);
+
+	// remove object reference
+	i = 0;
+	if (currentAnim != NULL)
+	{
+		while (i < currentAnim->eventCount)
+		{
+			removeGameEventArg(&currentAnim->animationEvents[i].event, "Caller");
+			i++;
+		}
+	}
+	
 	
 	// Assign Sprite   
 	if (inputDisplay->currentSprite > 0 && (inputDisplay->spriteBuffer == NULL || inputDisplay->currentSprite != inputDisplay->spriteBuffer->spriteID))
@@ -2284,7 +2308,7 @@ int UpdateSpring(Object *spring, World *GameWorld)
 		}
 		
 		PlaySound("Objects/Spring", 1.0, OBJECT_SFX);
-		PlayAnimation("Bounce", getDisplay(spring), GameWorld);
+		PlayAnimation("Bounce", getDisplay(spring));
 	}
 
 	return LEMON_SUCCESS;
@@ -2309,13 +2333,13 @@ int InitialiseParticle(Object *particle, int animation, int particleLifeTime, Wo
 	switch (animation)
 	{
 	case SPARKLE:
-		PlayAnimation("Sparkle", particleDisplay, GameWorld);
+		PlayAnimation("Sparkle", particleDisplay);
 		SetObjectDirection(particle, PickRandomFloatBetween(0.0, 359.0));
 		break;
 
 	case STATIC:
 		setTransparency(particle, 0.76);
-	 	PlayAnimation("Static", particleDisplay, GameWorld);
+	 	PlayAnimation("Static", particleDisplay);
 		break;
 
 	case EMPTY_PARTICLE:
@@ -2323,7 +2347,7 @@ int InitialiseParticle(Object *particle, int animation, int particleLifeTime, Wo
 		break;
 
 	default:
-		PlayAnimationByIndex(animation, particleDisplay, GameWorld);
+		PlayAnimationByIndex(animation, particleDisplay);
 		break;
 	}
 
@@ -2424,11 +2448,11 @@ int toggleGateSwitch(Object *gateSwitch, World *GameWorld)
 	gateControl(gateSwitch, &GameWorld->ObjectList);
 	if (gateSwitch->Action == 0)
 	{
-		PlayObjectAnimation("FlipSwitchOff", gateSwitch, GameWorld);
+		PlayObjectAnimation("FlipSwitchOff", gateSwitch);
 	}
 	else
 	{
-		PlayAnimation("FlipSwitchOn", getDisplay(gateSwitch), GameWorld);
+		PlayAnimation("FlipSwitchOn", getDisplay(gateSwitch));
 	}
 	
 	PlaySound("Objects/GateSwitchToggle", 1.0, OBJECT_SFX);
@@ -2483,7 +2507,7 @@ int UpdateVerticalGate(Object *gate, World *GameWorld)
 			if (!open)
 			{
 				gate->arg4 = 3;
-				PlayObjectAnimation("Closing", gate, GameWorld);
+				PlayObjectAnimation("Closing", gate);
 				PlaySound("Objects/GateClose", 1.0, OBJECT_SFX);
 			}
 
@@ -2516,7 +2540,7 @@ int UpdateVerticalGate(Object *gate, World *GameWorld)
 			if (open)
 			{
 				gate->arg4 = 1;
-				PlayObjectAnimation("Opening", gate, GameWorld);
+				PlayObjectAnimation("Opening", gate);
 				PlaySound("Objects/GateOpen", 1.0, OBJECT_SFX);
 			}
 		
@@ -2578,7 +2602,7 @@ int UpdateHorizontalGate(Object *gate, World *GameWorld)
 			if (!open)
 			{
 				gate->arg4 = 3;
-				PlayObjectAnimation("Closing", gate, GameWorld);
+				PlayObjectAnimation("Closing", gate);
 				PlaySound("Objects/GateClose", 1.0, OBJECT_SFX);
 			}
 
@@ -2614,7 +2638,7 @@ int UpdateHorizontalGate(Object *gate, World *GameWorld)
 			if (open)
 			{
 				gate->arg4 = 1;
-				PlayObjectAnimation("Opening", gate, GameWorld);
+				PlayObjectAnimation("Opening", gate);
 				PlaySound("Objects/GateOpen", 1.0, OBJECT_SFX);
 			}
 		
@@ -2727,39 +2751,67 @@ Object* InitialiseMovingPlatform(Object *inputObject, int bound, int speed, int 
 int UpdateHorizontalPlatform(Object *platform, World *GameWorld)
 {
 	PhysicsBox *platformBox = getBox(platform);
-	float XPos = platformBox->xPos;
-
-	float ease = 0.01;
+	float ease = 14.0;
 
 	float midPoint = (float)(platform->arg1 + platform->arg2) / 2;
 	float maxSpeed = (float)platform->arg3;
 
-	float dest = XPos;
+	float currentPos = platformBox->xPos;
+
+
+	// accelerate
 	if (platform->Action == 1)
 	{
-		dest = (float)platform->arg2;
+		platformBox->xVelocity += (maxSpeed - platformBox->xVelocity) / ease;
+
+		if (maxSpeed - platformBox->xVelocity < 0.1 || currentPos > midPoint)
+		{
+			platform->Action = 3;
+			platformBox->xVelocity = maxSpeed;
+		}
 	}
 	else if (platform->Action == 2)
 	{
-		dest = (float)platform->arg1;
+		platformBox->xVelocity += (-maxSpeed - platformBox->xVelocity) / ease;
+
+		if (maxSpeed + platformBox->xVelocity < 0.1 || currentPos < midPoint)
+		{
+			platform->Action = 4;
+			platformBox->xVelocity = -maxSpeed;
+		}
 	}
-	platformBox->xVelocity = fClamp((dest - XPos) / 10.0, -maxSpeed, maxSpeed);
 
-
-	// reached dest
-	if (fabs(XPos - dest) < ease && platform->Action != 0) 
+	// wait until at destination
+	if (platform->Action > 2)
 	{
-		platform->Action = 0;
-		startTimer(platform->arg4, platform, GameWorld);
+		float dest;
+		if (platform->Action == 3)
+		{
+			dest = (float)platform->arg2;
+		}
+		else
+		{
+			dest = (float)platform->arg1;
+		}
+
+		platformBox->xVelocity = fClamp((dest - currentPos) / ease, -maxSpeed, maxSpeed);
+
+		// reached dest
+		if (fabs(currentPos - dest) < 0.01) 
+		{
+			platformBox->xPos = dest;
+			platformBox->xVelocity = 0.0;
+			platform->Action = 0;
+			startTimer(platform->arg4, platform, GameWorld);
+		}
 	}
 
 	// Wait to change direction
 	if (platform->Action == 0)
 	{
-		if (timerExpired(platform, GameWorld) && fabs(platformBox->xVelocity) < 0.01)
+		if (timerExpired(platform, GameWorld))
 		{
-			platformBox->xVelocity = 0.0;
-			platform->Action = (XPos < midPoint) ? 1 : 2;
+			platform->Action = (currentPos < midPoint) ? 1 : 2;
 		}
 	}
 
@@ -2771,39 +2823,63 @@ int UpdateHorizontalPlatform(Object *platform, World *GameWorld)
 int UpdateVerticalPlatform(Object *platform, World *GameWorld)
 {
 	PhysicsBox *platformBox = getBox(platform);
-	int YPos = platformBox->yPos;
+	float ease = 14.0;
 
-	int bottomBound = platform->arg1;
-	int topBound = platform->arg2;
-	int maxSpeed = platform->arg3;
+	float midPoint = (float)(platform->arg1 + platform->arg2) / 2;
+	float maxSpeed = (float)platform->arg3;
 
-	// Accelerate
-	if (platform->Action == 1 && platformBox->yVelocity < maxSpeed)
+	float currentPos = platformBox->yPos;
+
+
+	// accelerate
+	if (platform->Action == 1)
 	{
-		platformBox->yVelocity += 0.5;
+		platformBox->yVelocity += (maxSpeed - platformBox->yVelocity) / ease;
+
+		if (maxSpeed - platformBox->yVelocity < 0.1 || currentPos > midPoint)
+		{
+			platform->Action = 3;
+		}
+	}
+	else if (platform->Action == 2)
+	{
+		platformBox->yVelocity += (-maxSpeed - platformBox->yVelocity) / ease;
+
+		if (maxSpeed + platformBox->yVelocity < 0.1 || currentPos < midPoint)
+		{
+			platform->Action = 4;
+		}
 	}
 
-	if (platform->Action == 2 && platformBox->yVelocity > -maxSpeed)
+	// wait until at destination
+	if (platform->Action > 2)
 	{
-		platformBox->yVelocity -= 0.5;
-	}
+		float dest;
+		if (platform->Action == 3)
+		{
+			dest = (float)platform->arg2;
+		}
+		else
+		{
+			dest = (float)platform->arg1;
+		}
 
-	// Deccelerate
-	if ((YPos >= topBound && platform->Action == 1) || (YPos <= bottomBound && platform->Action == 2))
-	{
-		platform->Action = 0;
-		startTimer(platform->arg4, platform, GameWorld);
+		platformBox->yVelocity = fClamp((dest - currentPos) / ease, -maxSpeed, maxSpeed);
+
+		// reached dest
+		if (fabs(currentPos - dest) < 0.01) 
+		{
+			platformBox->yPos = dest;
+			platformBox->yVelocity = 0.0;
+			platform->Action = 0;
+			startTimer(platform->arg4, platform, GameWorld);
+		}
 	}
 
 	// Wait to change direction
-	if (platform->Action == 0)
+	if (platform->Action == 0 && timerExpired(platform, GameWorld))
 	{
-		ApplyFriction(platformBox, 1.0, 1.0, 0.9);
-
-		if (timerExpired(platform, GameWorld) && fabs(platformBox->yVelocity) < 0.01)
-		{
-			platform->Action = (YPos <= bottomBound) ? 1 : 2;
-		}
+		platform->Action = (currentPos < midPoint) ? 1 : 2;
 	}
 
 	return LEMON_SUCCESS;

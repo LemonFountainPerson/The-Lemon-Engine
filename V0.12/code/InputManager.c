@@ -156,6 +156,10 @@ LemonKey getKeyboardInput(SDL_KeyboardEvent *key)
 			keyCode = LMN_TAB;
 			break;
 
+		case SDL_SCANCODE_DELETE:
+			keyCode = LMN_DELETE;
+			break;
+
 		case SDL_SCANCODE_LSHIFT:
 			keyCode = LMN_LSHIFT;
 			break;

@@ -2,7 +2,7 @@
 #include "utf8Decoder.h"
 
 
-void StartTyping(SDL_Window *window, Text *inputTypingText, TextList *textSource, TypedInputCallback callback)
+void StartTyping(SDL_Window *window, Text *inputTypingText, TextSystem *textSource, TypedInputCallback callback)
 {
 	if (TextSettings.Typing)
 	{
@@ -22,13 +22,16 @@ void StartTyping(SDL_Window *window, Text *inputTypingText, TextList *textSource
 	TextSettings.TypingPaused = false;
 
 	TextSettings.typingCallback = callback;
-	TextSettings.typingText = inputTypingText;
 
-	if (inputTypingText != NULL)
+	if (inputTypingText != NULL && inputTypingText->text != NULL)
 	{
+		TextSettings.typingText = inputTypingText;
 		ModifyText(inputTypingText, "");
-		TextSettings.typingTextSource = textSource;		
-		// passing in the list the input text belongs to allows the 'StopTyping' function to properly remove the text
+		TextSettings.typingTextSource = textSource;
+	}
+	else
+	{
+		TextSettings.typingText = NULL;
 	}
 
 	return;
@@ -55,7 +58,7 @@ void StopTyping(SDL_Window *window)
 
 	if (TextSettings.typingText != NULL)
 	{
-		RemoveTextFromList(TextSettings.typingText, TextSettings.typingTextSource);
+		RemoveText(TextSettings.typingText, TextSettings.typingTextSource);
 		TextSettings.typingText = NULL;
 	}
 
@@ -216,7 +219,12 @@ void SetCursorPos(void)
 
 	if (typingText == NULL)
 	{
-		font = DebugSettings.DebugFont.font;
+		Font *debugfont = getFont("DebugFont", &DebugSettings.DebugTexts);
+		if (debugfont != NULL)
+		{
+			font = debugfont->font;
+		}
+		return;
 	}
 	else
 	{
@@ -559,7 +567,7 @@ int ApplyTextPresets(TextBox *inputText, World *GameWorld)
 	char TextBoxSprite[MAX_LEN] = "TextBox_BasicFade";
 	PortraitPosition PortraitPos = PORTRAIT_INSIDE_BOX_LEFT;
 
-	if (EXPERIMENTAL_TEXT)
+	if (!OBJECT_BASED_TEXT_BOXES)
 	{
 		strcpy(inputText->font, DEFAULT_FONT);
 	}
@@ -657,9 +665,9 @@ int ApplyTextPresets(TextBox *inputText, World *GameWorld)
 
 	SetObjectReference(&inputText->Box, Box);
 
-	if (EXPERIMENTAL_TEXT)
+	if (!OBJECT_BASED_TEXT_BOXES)
 	{
-		loadFontWithSize(inputText->font, inputText->font, inputText->TextSize * ((float)ScreenData.screenHeight / (float)ScreenData.HUDHeight), GameWorld);
+		loadFontWithSize(inputText->font, inputText->font, inputText->TextSize * ((float)ScreenData.screenHeight / (float)ScreenData.HUDHeight), &GameWorld->TextSystem);
 	}
 
 	// Create portrait
@@ -679,7 +687,7 @@ int ApplyTextPresets(TextBox *inputText, World *GameWorld)
 
 int insertLineBreaks(char *input, int maxLength)
 {
-	if (input == NULL || input[0] == 0 || EXPERIMENTAL_TEXT)
+	if (input == NULL || input[0] == 0 || !OBJECT_BASED_TEXT_BOXES)
 	{
 		return MISSING_DATA;
 	}
@@ -876,7 +884,7 @@ int displayNextCharacter(TextBox *inputText, World *GameWorld)
 		inputText->currentYPos -= inputText->LineSpacing + inputText->TextSize;
 	}
 
-	if (EXPERIMENTAL_TEXT)
+	if (!OBJECT_BASED_TEXT_BOXES)
 	{
 		placeTextCharacter(inputText, decodedIndex, GameWorld);
 	}
@@ -917,7 +925,7 @@ void setTextBoxColor(TextBox *inputText, int *decodedIndex)
 		index++;
 	}
 
-	if (EXPERIMENTAL_TEXT)
+	if (!OBJECT_BASED_TEXT_BOXES)
 	{
 		if (strcmp(color, "DEFAULT") == 0 || strcmp(color, "DEF") == 0)
 		{
@@ -1190,7 +1198,9 @@ Text* placeTextCharacter(TextBox *input, int decodedIndex, World *GameWorld)
 		return NULL;
 	}
 
-	Text *newText = AddTextWithFont(subset, input->currentXPos * yRatio, input->currentYPos * yRatio, input->font, GameWorld);
+	TextSystem *system = &GameWorld->TextSystem;
+
+	Text *newText = AddTextWithFont(subset, input->currentXPos * yRatio, input->currentYPos * yRatio, input->font, system);
 
 	if (newText == NULL)
 	{
@@ -1204,7 +1214,7 @@ Text* placeTextCharacter(TextBox *input, int decodedIndex, World *GameWorld)
 
 	if (subset[0] == ' ')
 	{
-		RemoveText(newText, GameWorld);
+		RemoveText(newText, system);
 		return NULL;
 	}
 
@@ -1217,7 +1227,7 @@ Text* placeTextCharacter(TextBox *input, int decodedIndex, World *GameWorld)
 
 Text* AddText(const char textPhrase[], float xPos, float yPos, World *GameWorld)
 {
-	return AddTextWithFont(textPhrase, xPos, yPos, NULL, GameWorld);
+	return AddTextWithFont(textPhrase, xPos, yPos, NULL, &GameWorld->TextSystem);
 }
 
 Text* AddTextWithName(const char textPhrase[], const char name[], float xPos, float yPos, World *GameWorld)
@@ -1228,27 +1238,27 @@ Text* AddTextWithName(const char textPhrase[], const char name[], float xPos, fl
 	}
 
 	// If this name has already been used, do not allow it to be used again
-	Text* text = getTextWithName(name, GameWorld);
+	Text* text = getTextWithName(name, &GameWorld->TextSystem);
 	if (text != NULL)	
 	{
 		return NULL;
 	}
 
-	text = AddTextWithFont(textPhrase, xPos, yPos, NULL, GameWorld);
+	text = AddTextWithFont(textPhrase, xPos, yPos, NULL, &GameWorld->TextSystem);
 
 	SetTextName(text, name);
 
 	return text;
 }
 
-Text* getTextWithName(const char name[], World *GameWorld)
+Text* getTextWithName(const char name[], TextSystem *system)
 {
-	if (GameWorld == NULL || name[0] == '\0')
+	if (system == NULL || name[0] == '\0')
 	{
 		return NULL;
 	}
 
-	Text *list = GameWorld->TextList.texts;
+	Text *list = system->texts;
 
 	for (int i = 0; i < MAX_TEXTS; i++)
 	{
@@ -1261,14 +1271,14 @@ Text* getTextWithName(const char name[], World *GameWorld)
 	return NULL;
 }
 
-Text* AddTextWithFont(const char textPhrase[], float xPos, float yPos, const char *desiredFont, World *GameWorld)
+Text* AddTextWithFont(const char textPhrase[], float xPos, float yPos, const char *desiredFont, TextSystem *system)
 {
-	if (GameWorld == NULL)
+	if (system == NULL)
 	{
 		return NULL;
 	}
 
-	Text *TextArray = GameWorld->TextList.texts;
+	Text *TextArray = system->texts;
 
 	Text *newText = NULL;
 
@@ -1294,7 +1304,7 @@ Text* AddTextWithFont(const char textPhrase[], float xPos, float yPos, const cha
 
 	if (desiredFont == NULL || desiredFont[0] == '\0')
 	{
-		renderFont = loadFont(TextSettings.defaultFont, "DefaultFont", GameWorld);
+		renderFont = loadFont(TextSettings.defaultFont, "DefaultFont", system);
 		if (renderFont != NULL)
 		{
 			renderFont->deleteWhenUnused = false;
@@ -1302,7 +1312,7 @@ Text* AddTextWithFont(const char textPhrase[], float xPos, float yPos, const cha
 	}
 	else
 	{
-		renderFont = loadFont(desiredFont, desiredFont, GameWorld);
+		renderFont = loadFont(desiredFont, desiredFont, system);
 	}
 
 	if (renderFont == NULL)
@@ -1339,7 +1349,7 @@ Text* AddTextWithFont(const char textPhrase[], float xPos, float yPos, const cha
     newText->name[0] = '\0';
 
     renderFont->textCount++;
-    GameWorld->TextList.count++;
+    system->textCount++;
 
     return newText;
 }	
@@ -1367,7 +1377,7 @@ void ModifyTextWithName(const char name[], const char newPhrase[], World *GameWo
 		return;
 	}
 
-	Text *found = getTextWithName(name, GameWorld);
+	Text *found = getTextWithName(name, &GameWorld->TextSystem);
 
 	if (found == NULL)
 	{
@@ -1398,7 +1408,7 @@ void AttachTextWithNameToObject(const char name[], Object *input, World *GameWor
 		return;
 	}
 
-	Text *list = GameWorld->TextList.texts;
+	Text *list = GameWorld->TextSystem.texts;
 	
 	for (int i = 0; i < MAX_TEXTS; i++)
 	{
@@ -1433,7 +1443,7 @@ void MoveText(Text *input, float xPos, float yPos)
 
 void MoveTextWithName(const char name[], float xPos, float yPos, World *GameWorld)
 {
-	Text *found = getTextWithName(name, GameWorld);
+	Text *found = getTextWithName(name, &GameWorld->TextSystem);
 
 	if (found == NULL)
 	{
@@ -1461,7 +1471,7 @@ void SetTextColour(Text *input, SDL_Color colour)
 
 void SetTextColourWithName(const char name[], SDL_Color colour, World *GameWorld)
 {
-	Text *found = getTextWithName(name, GameWorld);
+	Text *found = getTextWithName(name, &GameWorld->TextSystem);
 
 	if (found == NULL)
 	{
@@ -1491,7 +1501,7 @@ void SetTextTransparency(Text *input, float transparency)
 
 void SetTextWithNameTransparency(const char name[], float transparency, World *GameWorld)
 {
-	Text *found = getTextWithName(name, GameWorld);
+	Text *found = getTextWithName(name, &GameWorld->TextSystem);
 
 	SetTextTransparency(found, transparency);
 
@@ -1520,28 +1530,38 @@ void SetTextName(Text *input, const char name[])
 	return;
 }
 
-
-void InitialiseTextList(TextList *input)
+void InitialiseTextSystem(TextSystem *input)
 {
-	if (input == NULL)
-	{
-		return;
-	}
+	Text *textList = input->texts;
+	input->textCount = 0;
 
-	memset(input, 0, sizeof(TextList));
 	for (int i = 0; i < MAX_TEXTS; i++)
 	{
-		input->texts[i].text = NULL;
-		ClearObjectReference(&input->texts[i].attachedObject);
+		textList[i].text = NULL;
+		textList[i].usedFont = NULL;
+		memset(textList[i].name, 0, TEXT_NAME_MAX_LEN);
+		ClearObjectReference(&textList[i].attachedObject);
 	}
+
+	Font *fontList = input->fonts;
+	input->fontCount = 0;
+
+	for (int i = 0; i < MAX_LOADED_FONTS; i++)
+	{
+		fontList[i].font = NULL;
+		memset(fontList[i].name, 0, FONT_FILE_NAME_MAX);
+	}
+
+	return;
 }
 
-void printTextListinfo(TextList *list, const char name[])
+
+void printTextListinfo(TextSystem *sys, const char name[])
 {
 	putConsole("\n%s: ", name);
 	char buffer[MAX_LEN + TEXT_NAME_MAX_LEN + OBJECT_NAME_LENGTH] = {0};
 
-	Text *array = list->texts;
+	Text *array = sys->texts;
 
 	for (int i = 0; i < MAX_TEXTS; i++)
 	{
@@ -1564,7 +1584,7 @@ void printTextListinfo(TextList *list, const char name[])
 			strcat(buffer, " (Data empty)   ");
 		}
 
-		Object *obj = array[i].attachedObject.obj;
+		Object *obj = GetObject(array[i].attachedObject);
 		if (obj != NULL)
 		{
 			strcat(buffer, "(Connected to object '");
@@ -1578,12 +1598,12 @@ void printTextListinfo(TextList *list, const char name[])
 	return;
 }
 
-int RemoveText(Text *input, World *GameWorld)
+int RemoveTextFromWorld(Text *input, World *GameWorld)
 {
-	return RemoveTextFromList(input, &GameWorld->TextList);
+	return RemoveText(input, &GameWorld->TextSystem);
 }
 
-int RemoveTextFromList(Text *input, TextList *list)
+int RemoveText(Text *input, TextSystem *system)
 {
 	if (input->text == NULL)
 	{
@@ -1596,7 +1616,7 @@ int RemoveTextFromList(Text *input, TextList *list)
 		usedFont->textCount--;
 		if (usedFont->textCount <= 0 && usedFont->deleteWhenUnused)
 		{
-			closeFont(usedFont);
+			closeFont(usedFont, system);
 		}
 
 		input->usedFont = NULL;
@@ -1606,54 +1626,55 @@ int RemoveTextFromList(Text *input, TextList *list)
 	input->text = NULL;
 	ClearObjectReference(&input->attachedObject);
 
-	if (list != NULL)
+	if (system != NULL)
 	{
-		list->count--;
+		system->textCount--;
 	}
 	
 	return LEMON_SUCCESS;
 }
 
-int RemoveTextWithName(const char name[], World *GameWorld)
+int RemoveTextWithName(const char name[], TextSystem *system)
 {
-	return RemoveTextFromList(getTextWithName(name, GameWorld), &GameWorld->TextList);
+	return RemoveText(getTextWithName(name, system), system);
 }
 
 void RemoveConsoleText(void)
 {
-	RemoveTextFromList(&DebugSettings.ConsoleText[0], NULL);
-	RemoveTextFromList(&DebugSettings.ConsoleText[1], NULL);
+	RemoveText(&DebugSettings.ConsoleText[0], NULL);
+	RemoveText(&DebugSettings.ConsoleText[1], NULL);
 }
 
 
-void RemoveAllTexts(World *GameWorld)
+void RemoveAllTextsFromWorld(World *GameWorld)
 {
-	TextList *list = &GameWorld->TextList;
+	TextSystem *system = &GameWorld->TextSystem;
+	Text *list = system->texts;
 
 	int i = 0;
-	while (i < MAX_TEXTS && list->count > 0)
+	while (i < MAX_TEXTS && system->textCount > 0)
 	{
-		RemoveText(&list->texts[i], GameWorld);
+		RemoveText(&list[i], system);
 
 		i++;
 	}
 
-	list->count = 0;
+	system->textCount = 0;
 
 	return;
 }
 
 void RemoveObjectDebugTexts(void)
 {
-	TextList *list = &DebugSettings.DebugTextList;
-	Text *texts = list->texts;
+	TextSystem *sys = &DebugSettings.DebugTexts;
+	Text *texts = sys->texts;
 
 	int i = 0;
-	while (i < MAX_TEXTS && list->count > 0)
+	while (i < MAX_TEXTS && sys->textCount > 0)
 	{
-		if (list->texts[i].text != NULL && list->texts[i].name[0] == '\0')
+		if (texts[i].text != NULL && texts[i].name[0] == '\0')
 		{
-			RemoveTextFromList(&texts[i], list);
+			RemoveText(&texts[i], sys);
 		}
 
 		i++;
@@ -1664,46 +1685,32 @@ void RemoveObjectDebugTexts(void)
 
 void removeAttachedTexts(Object *input, World *GameWorld)
 {
-	if (input == NULL || GameWorld == NULL || !EXPERIMENTAL_TEXT)
+	if (input == NULL || GameWorld == NULL)
 	{
 		return;
 	}
 
-	TextList *list = &GameWorld->TextList;
+	TextSystem *sys = &GameWorld->TextSystem;
 
-	if (list->count < 1)
+	if (sys->textCount < 1)
 	{
 		return;
 	}
 
-	Text *array = list->texts;
+	Text *array = sys->texts;
 
 	for (int i = 0; i < MAX_TEXTS; i++)
 	{
-		if (array[i].attachedObject.obj == input)
+		if (ObjectMatchesReference(array[i].attachedObject, input))
 		{
-			RemoveText(&array[i], GameWorld);
+			RemoveText(&array[i], sys);
 		}
 	}
 
 	return;
 }
 
-void InitialiseFontList(FontList *input)
-{
-	input->count = 0;
-	Font *list = input->fonts;
-
-	for (int i = 0; i < MAX_LOADED_FONTS; i++)
-	{
-		list[i].font = NULL;
-		memset(list[i].name, 0, FONT_FILE_NAME_MAX);
-	}
-
-	return;
-}
-
-void closeFont(Font *input)
+void closeFont(Font *input, TextSystem *system)
 {
 	if (input == NULL || input->textCount > 0)
 	{
@@ -1714,23 +1721,28 @@ void closeFont(Font *input)
 	input->font = NULL;
 	input->name[0] = '\0';
 
+	if (system != NULL)
+	{
+		system->fontCount--;
+	}
+
 	return;
 }
 
-Font* loadFont(const char *desiredFont, const char *newName, World *GameWorld)
+Font* loadFont(const char *desiredFont, const char *newName, TextSystem *system)
 {	
-	if (GameWorld == NULL)
+	if (system == NULL)
 	{
 		return NULL;
 	}
 
-	Font *newFont = getFont(newName, GameWorld);
+	Font *newFont = getFont(newName, system);
 	if (newFont != NULL)
 	{
 		return newFont;
 	}
 
-	Font *list = GameWorld->FontList.fonts;
+	Font *list = system->fonts;
 
 	int index = 0;
 	while (index < MAX_LOADED_FONTS && newFont == NULL)
@@ -1747,14 +1759,14 @@ Font* loadFont(const char *desiredFont, const char *newName, World *GameWorld)
 		return NULL;
 	}
 	
-	char fontName[MAX_LEN] = FONT_ROOT;
-	strcat(fontName, desiredFont);
+	char fontName[PATH_MAX_LEN] = FONT_ROOT;
+	LemonStrcat(fontName, desiredFont, PATH_MAX_LEN);
 
 	if (fontName[strlen(fontName) - 4] != '.')
 	{
-		strcat(fontName, ".ttf");
+		LemonStrcat(fontName, ".ttf", PATH_MAX_LEN);
 	}
-	
+
 	newFont->font = TTF_OpenFont(fontName, TextSettings.defaultTextPointSize);
 
 	if (newFont->font == NULL)
@@ -1767,14 +1779,14 @@ Font* loadFont(const char *desiredFont, const char *newName, World *GameWorld)
 	newFont->textCount = 0;
 	newFont->deleteWhenUnused = true;
 
-	GameWorld->FontList.count++;
+	system->fontCount++;
 
 	return newFont;
 }
 
-Font* loadFontWithSize(const char *desiredFont, const char *newName, float pointSize, World *GameWorld)
+Font* loadFontWithSize(const char *desiredFont, const char *newName, float pointSize, TextSystem *system)
 {
-	Font *loaded = loadFont(desiredFont, newName, GameWorld);
+	Font *loaded = loadFont(desiredFont, newName, system);
 
 	if (loaded != NULL)
 	{
@@ -1784,14 +1796,14 @@ Font* loadFontWithSize(const char *desiredFont, const char *newName, float point
 	return loaded;
 }
 
-Font* getFont(const char *name, World *GameWorld)
+Font* getFont(const char *name, TextSystem *system)
 {
-	if (GameWorld == NULL || strcmp(name, "DebugFont") == 0 || name[0] == '\0')
+	if (system == NULL || name[0] == '\0')
 	{
-		return &DebugSettings.DebugFont;
+		return NULL;
 	}
 
-	Font *list = GameWorld->FontList.fonts;
+	Font *list = system->fonts;
 
 	for (int i = 0; i < MAX_LOADED_FONTS; i++)
 	{
@@ -1804,9 +1816,9 @@ Font* getFont(const char *name, World *GameWorld)
 	return NULL;
 }
 
-void setFontSize(const char *name, int size, World *GameWorld)
+void setFontSize(const char *name, int size, TextSystem *system)
 {
-	Font *font = getFont(name, GameWorld);
+	Font *font = getFont(name, system);
 	
 	if (font == NULL)
 	{
@@ -1819,49 +1831,39 @@ void setFontSize(const char *name, int size, World *GameWorld)
 }
 
 
-void cleanUpTexts(TextList *list)
+void cleanUpTextSystem(TextSystem *system)
 {
-	if (list == NULL)
+	if (system == NULL)
 	{
 		return;
 	}
 
-	Text *array = list->texts;
+	Text *textList = system->texts;
 
 	for (int i = 0; i < MAX_TEXTS; i++)
 	{
-		if (array[i].text != NULL)
+		if (textList[i].text != NULL)
 		{
-			RemoveTextFromList(&array[i], list);
+			RemoveText(&textList[i], system);
 		}
 	}
 
-	list->count = 0;
+	system->textCount = 0;
 
-	return;
-}
-
-void cleanUpFonts(FontList *input)
-{
-	if (input == NULL)
-	{
-		return;
-	}
-
-	Font *list = input->fonts;
+	Font *fontList = system->fonts;
 
 	for (int i = 0; i < MAX_LOADED_FONTS; i++)
 	{
-		if (list[i].font != NULL)
+		if (fontList[i].font != NULL)
 		{
-			TTF_CloseFont(list[i].font);
-			list[i].font = NULL;
+			TTF_CloseFont(fontList[i].font);
+			fontList[i].font = NULL;
 		}
 
-		list[i].name[0] = '\0';
+		fontList[i].name[0] = '\0';
 	}
 
-	input->count = 0;
+	system->fontCount = 0;
 
 	return;
 }
@@ -1869,13 +1871,7 @@ void cleanUpFonts(FontList *input)
 void cleanUpTextData(RenderFrame *ScreenData)
 {
 	RemoveConsoleText();
-	cleanUpTexts(&DebugSettings.DebugTextList);
-
-	if (DebugSettings.DebugFont.font != NULL)
-	{
-		TTF_CloseFont(DebugSettings.DebugFont.font);
-		DebugSettings.DebugFont.font = NULL;
-	}
+	cleanUpTextSystem(&DebugSettings.DebugTexts);
 
 	if (ScreenData->textEngine != NULL)
 	{

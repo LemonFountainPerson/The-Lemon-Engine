@@ -1,15 +1,6 @@
 // Draws objects from gameWorld to screen 
 int drawObjects(Camera inputCamera, World *GameWorld, SDL_Renderer *Screen);
 
-
-void drawHitboxes(Camera inputCamera, World *GameWorld, SDL_Renderer *Screen);
-
-
-int renderHitbox(Camera inputCamera, PhysicsBox *inputBox, SDL_Renderer *Screen);
-
-void drawPlayerHitboxes(Camera inputCamera, World *gameWorld, SDL_Renderer *Screen);
-
-
 int renderObject(Camera inputCam, Object *inputObject, SDL_Renderer *Screen, World *GameWorld);
 
 int renderTiledSprite(SDL_Renderer *Screen, Camera inputCamera, DisplayData inputData, SDL_FRect *renderBox, TileMap *map);
@@ -31,26 +22,32 @@ int renderBackGroundSprite(Camera inputCamera, BackgroundData *WorldBackground, 
 int getTileAtPosition(float x, float y, TilePlane *input);
 
 
-// Debug text functions
-void DisplayDebugInfo(Camera renderCamera, World *GameWorld, SDL_Renderer *Screen);
-
-
-int DisplayObjectDebugInfo(Object *input, int objectNumber, bool goToMouse, Camera renderCamera, World *GameWorld);
-
-
-Text* addDebugText(const char inputPhrase[], float x, float y, int wrapwidth, DebugTextFormatting format);
-
-void InitialiseDebugText(Text *input, const char inputPhrase[], float x, float y, int wrapwidth, DebugTextFormatting format);
-
-Text* addDebugTextWithName(const char textPhrase[], const char name[], float xPos, float yPos, int wrapWidth, DebugTextFormatting format);
-
-Text* getDebugTextWithName(const char name[]);
-
-int removeDebugTextWithName(const char name[]);
-
-
 void RenderTextElements(Camera renderCamera, World *GameWorld, SDL_Renderer *Screen);
 
-void RenderText(Text *input, TextList *list, Camera inputCamera, SDL_Renderer *Screen);
+void RenderText(Text *input, TextSystem *system, Camera inputCamera, SDL_Renderer *Screen);
 
-void RenderTextList(TextList *list, Camera inputCamera, SDL_Renderer *Screen);
+void RenderTextSystem(TextSystem *system, Camera inputCamera, SDL_Renderer *Screen);
+
+
+
+void InitialiseCameraViews(CameraViewList *list);
+
+EXPORT CameraView* addCameraViewToList(float camX, float camY, int camWidth, int camHeight, float viewPosX, float viewPosY, float width, float height, bool useMain, CameraViewList *list);
+
+EXPORT CameraView* addCameraView(float camX, float camY, int camWidth, int camHeight, float viewX, float viewY, float viewWidth, float viewHeight, World *GameWorld);
+
+EXPORT CameraView* addMainCameraView(float viewX, float viewY, float width, float height, World *GameWorld);
+
+EXPORT void attachCameraViewToObject(CameraView *input, Object *attach);
+
+EXPORT CameraView* getCameraView(World *GameWorld, int id);
+
+void printCameraViewInfo(CameraViewList *list);
+
+void removeCameraView(CameraView *input);
+
+void removeAllCameraViewsFromList(CameraViewList *list);
+
+void removeAllCameraViews(World *GameWorld);
+
+void renderCameraViews(Camera mainCam, World *GameWorld, SDL_Renderer *Screen, Layer drawLayer);

@@ -250,21 +250,7 @@ void loadFrameEvents(LemonFile *file, AnimationFrame *newFrame, Animation *anim)
 	return;
 }
 
-
-FuncResult StopAnimation(DisplayData *inputData)
-{
-	if (inputData == NULL || inputData->spriteSet == NULL)
-	{
-		return MISSING_DATA;
-	}
-
-	inputData->currentAnimation = 0;
-
-	return LEMON_SUCCESS;
-}
-
-
-FuncResult startThisAnimation(Animation *anim, DisplayData *inputData, World *GameWorld)
+FuncResult startThisAnimation(Animation *anim, DisplayData *inputData)
 {
 	if (anim == NULL || anim->animationData == NULL)
 	{
@@ -272,7 +258,7 @@ FuncResult startThisAnimation(Animation *anim, DisplayData *inputData, World *Ga
 		return MISSING_DATA;
 	}
 	
-	inputData->frameBuffer = anim->animationData;
+	inputData->frameBuffer = NULL;
 	inputData->currentFrame = 0;
 	inputData->animationBuffer = anim;
 	inputData->currentAnimation = anim->animationID;
@@ -286,7 +272,17 @@ FuncResult startThisAnimation(Animation *anim, DisplayData *inputData, World *Ga
 		inputData->currentSprite = inputData->spriteBuffer->spriteID;
 	}
 
-	ExecuteAnimationEvents(inputData, GameWorld);
+	return LEMON_SUCCESS;
+}
+
+FuncResult StopAnimation(DisplayData *inputData)
+{
+	if (inputData == NULL || inputData->spriteSet == NULL)
+	{
+		return MISSING_DATA;
+	}
+
+	inputData->currentAnimation = 0;
 
 	return LEMON_SUCCESS;
 }
@@ -303,7 +299,7 @@ FuncResult SetAnimationLoopCount(int loopCount, DisplayData *input)
 	return LEMON_SUCCESS;
 }
 
-FuncResult PlayAnimation(const char desiredName[], DisplayData *inputData, World *GameWorld)
+FuncResult PlayAnimation(const char desiredName[], DisplayData *inputData)
 {
 	if (inputData == NULL || inputData->spriteSet == NULL)
 	{
@@ -324,12 +320,12 @@ FuncResult PlayAnimation(const char desiredName[], DisplayData *inputData, World
 		i--;
 	}
 
-	return startThisAnimation(currentAnimation, inputData, GameWorld);
+	return startThisAnimation(currentAnimation, inputData);
 }
 
-FuncResult PlayObjectAnimation(const char desiredName[], Object *input, World *GameWorld)
+FuncResult PlayObjectAnimation(const char desiredName[], Object *input)
 {
-	return PlayAnimation(desiredName, getDisplay(input), GameWorld);
+	return PlayAnimation(desiredName, getDisplay(input));
 }
 
 
@@ -358,23 +354,23 @@ Animation* getAnimationByIndex(int index, DisplayData *inputData)
 	return currentAnimation;
 }
 
-FuncResult PlayAnimationByIndex(int index, DisplayData *inputData, World *GameWorld)
+FuncResult PlayAnimationByIndex(int index, DisplayData *inputData)
 {
 	if (inputData == NULL || inputData->spriteSet == NULL)
 	{
 		return MISSING_DATA;
 	}
 
-	return startThisAnimation(getAnimationByIndex(index, inputData), inputData, GameWorld);
+	return startThisAnimation(getAnimationByIndex(index, inputData), inputData);
 }
 
-FuncResult PlayObjectAnimationByIndex(int index, Object *input, World *GameWorld)
+FuncResult PlayObjectAnimationByIndex(int index, Object *input)
 {
-	return PlayAnimationByIndex(index, getDisplay(input), GameWorld);
+	return PlayAnimationByIndex(index, getDisplay(input));
 }
 
 
-FuncResult SwitchAnimation(const char desiredName[], DisplayData *inputData, World *GameWorld)
+FuncResult SwitchAnimation(const char desiredName[], DisplayData *inputData)
 {
 	if (inputData == NULL) { return MISSING_DATA; }
 	
@@ -383,11 +379,11 @@ FuncResult SwitchAnimation(const char desiredName[], DisplayData *inputData, Wor
 		return EXECUTION_UNNECESSARY;
 	}
 
-	return PlayAnimation(desiredName, inputData, GameWorld);
+	return PlayAnimation(desiredName, inputData);
 }
 
 
-FuncResult PlayNewAnimation(const char desiredName[], DisplayData *inputData, World *GameWorld)
+FuncResult PlayNewAnimation(const char desiredName[], DisplayData *inputData)
 {
 	if (inputData == NULL) { return MISSING_DATA; }
 	
@@ -396,7 +392,7 @@ FuncResult PlayNewAnimation(const char desiredName[], DisplayData *inputData, Wo
 		return EXECUTION_UNNECESSARY;
 	}
 
-	return PlayAnimation(desiredName, inputData, GameWorld);
+	return PlayAnimation(desiredName, inputData);
 }
 
 int getAnimationIndex(const char animationName[], DisplayData *inputData)
@@ -481,15 +477,32 @@ FuncResult iterateAnimation(DisplayData *inputData, float deltaTime, World *Game
 		return MISSING_DATA;
 	}
 
-	// frameBuffer pointer is not set but currentFrame is, check if corresponds to real frame
 	if (inputData->frameBuffer == NULL)
 	{
+		// frameBuffer pointer is not set but currentFrame is, check if corresponds to real frame
 		if (inputData->currentFrame < 0 || inputData->currentFrame >= anim->frameCount)
 		{
-			inputData->currentFrame = 0;
+			inputData->currentAnimation = 0;
+			return INVALID_DATA;
 		}
 
-		inputData->frameBuffer = &anim->animationData[inputData->currentFrame];
+		AnimationFrame *thisFrame = &anim->animationData[inputData->currentFrame];
+
+		inputData->frameBuffer = thisFrame;
+		inputData->spriteBuffer = thisFrame->frameSprite;
+		if (inputData->spriteBuffer != NULL)
+		{
+			inputData->currentSprite = inputData->spriteBuffer->spriteID;
+		}
+
+		ExecuteAnimationEvents(inputData, GameWorld);
+
+		int soundIndex = inputData->frameBuffer->soundIndex;
+		if (soundIndex > -1 && soundIndex < anim->soundCount)
+		{
+			SoundMeta *meta = &anim->animationSounds[soundIndex];
+			PlaySound(meta->soundName, meta->volume, meta->channel);
+		}
 	}
 
 	float frameRate = anim->frameRate;

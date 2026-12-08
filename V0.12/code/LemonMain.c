@@ -298,8 +298,7 @@ World* InitialiseWorld(void)
 	memset(GameWorld, 0, sizeof(World));
 	ResetCamera(&GameWorld->MainCamera);
     InitialiseCameraViews(&GameWorld->CameraViews);
-    InitialiseTextList(&GameWorld->TextList);
-    InitialiseFontList(&GameWorld->FontList);
+    InitialiseTextSystem(&GameWorld->TextSystem);
 
 	GameWorld->GameState = GAMEPLAY;
 
@@ -340,8 +339,7 @@ void DestroyWorld(World *GameWorld)	// honestly picked this name because its fun
 	deleteAllGameEvents(&GameWorld->GameEvents);
 
 	removeAllCameraViews(GameWorld);
-	cleanUpTexts(&GameWorld->TextList);
-	cleanUpFonts(&GameWorld->FontList);
+	cleanUpTextSystem(&GameWorld->TextSystem);
 
 	ClearObjectManager(&GameWorld->ObjectList);
 
@@ -474,317 +472,6 @@ int Render(World *GameWorld, RenderFrame *ScreenData)
 
 	
 	return LEMON_SUCCESS;
-}
-
-
-void InitialiseCameraViews(CameraViewList *list)
-{
-	CameraView *views = list->views;
-	for (int i = 0; i < VIEW_COUNT; i++)
-	{
-		ResetCamera(&views[i].cam);
-		views[i].viewXPos = 0.0;
-		views[i].viewYPos = 0.0;
-		views[i].viewWidth = 100.0;
-		views[i].viewHeight = 100.0;
-		views[i].direction = DEFAULT_DIRECTION;
-		views[i].layer = MIDDLEGROUND;
-		views[i].useMainCam = false;
-		ClearObjectReference(&views[i].attachedObj);
-		views[i].target = NULL;
-
-		views[i].ticksUntilRefresh = 1;
-		views[i].nextRender = 0;
-
-		views[i].active = false;
-	}
-
-	return;
-}
-
-CameraView* addCameraViewToList(float camX, float camY, int camWidth, int camHeight, float viewPosX, float viewPosY, float width, float height, bool useMain, CameraViewList *list)
-{
-	if (camWidth < MINIMUM_SCREEN_WIDTH || camHeight < MINIMUM_SCREEN_HEIGHT || list == NULL)
-	{
-		return NULL;
-	}
-
-	CameraView *views = list->views;
-
-	for (int i = 0; i < VIEW_COUNT; i++)
-	{	
-		if (!views[i].active)
-		{
-			views[i].active = true;
-
-			ResetCamera(&views[i].cam);
-			views[i].cam.CameraX = camX;
-			views[i].cam.CameraY = camY;
-			views[i].cam.prevCameraX = camX;
-			views[i].cam.prevCameraY = camY;
-			views[i].cam.width = camWidth;
-			views[i].cam.height = camHeight;
-			views[i].cam.zoomedWidth = camWidth;
-			views[i].cam.zoomedHeight = camHeight;
-			
-			views[i].viewXPos = viewPosX - (width / 2.0);
-			views[i].viewYPos = -viewPosY - (height / 2.0);
-			views[i].viewWidth = width;
-			views[i].viewHeight = height;
-
-			views[i].layer = MIDDLEGROUND;
-			views[i].useMainCam = useMain;
-
-			views[i].nextRender = TickNumber();
-			views[i].ticksUntilRefresh = EngineSettings.GameTicksPerSecond / DEFAULT_VIEW_REFRESH_RATE;
-
-			// create streamed texture to display camera view
-			views[i].target = SDL_CreateTexture(ScreenData.Renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, camWidth, camHeight);
-
-			if (views[i].target == NULL)
-			{
-				removeCameraView(&views[i]);
-				return NULL;
-			}
-
-			return &views[i];
-		}
-	}
-
-	return NULL;
-}
-
-CameraView* addCameraView(float camX, float camY, int camWidth, int camHeight, float viewX, float viewY, float viewWidth, float viewHeight, World *GameWorld)
-{
-	return addCameraViewToList(camX, camY, camWidth, camHeight, viewX, viewY, viewWidth, viewHeight, false, &GameWorld->CameraViews); 
-}
-
-CameraView* addMainCameraView(float viewX, float viewY, float width, float height, World *GameWorld)
-{
-	return addCameraViewToList(0.0, 0.0, GameWorld->MainCamera.width, GameWorld->MainCamera.height, viewX, viewY, width, height, true, &GameWorld->CameraViews);
-}
-
-void attachCameraViewToObject(CameraView *input, Object *attach)
-{
-	if (input == NULL || attach == NULL)
-	{
-		return;
-	}
-
-	if (!ObjectDeleted(input->attachedObj))
-	{
-		setRenderModeOverride(input->attachedObj.obj, DEFAULT_TO_SPRITE);
-	}
-
-	SetObjectReference(&input->attachedObj, attach);
-	attach->ObjectDisplay.RenderModeOverride = DO_NOT_RENDER;
-
-	return;
-}
-
-CameraView* getCameraView(World *GameWorld, int id)
-{
-	if (id < 0 || id >= VIEW_COUNT || GameWorld == NULL)
-	{
-		return NULL;
-	}
-
-	if (GameWorld->CameraViews.views[id].active)
-	{
-		return &GameWorld->CameraViews.views[id];
-	}
-	else
-	{
-		return NULL;
-	}
-}
-
-void printCameraViewInfo(CameraViewList *list)
-{
-	CameraView *views = list->views;
-	for (int i = 0; i < VIEW_COUNT; i++)
-	{
-		if (views[i].active)
-		{
-			Object *attached = views[i].attachedObj.obj;
-			if (attached != NULL)
-			{
-				putConsole("%d: (Active) (Attached object Index: %d) CamX: %.2f CamY: %.2f  Ticks until render: %lld", 
-					i, attached->index, views[i].cam.CameraX, views[i].cam.CameraY, views[i].cam.zoomedWidth, views[i].ticksUntilRefresh);
-			}
-			else
-			{
-				putConsole("%d: (Active) (No attached object) CamX: %.2f CamY: %.2f  Ticks until render: %lld", 
-					i, views[i].cam.CameraX, views[i].cam.CameraY, views[i].ticksUntilRefresh);
-			}
-		}
-	}
-}
-
-void removeCameraView(CameraView *input)
-{
-	if (input == NULL || input->active == false)
-	{
-		return;
-	}
-
-	input->active = false;
-
-	if (!ObjectDeleted(input->attachedObj))
-	{
-		setRenderModeOverride(input->attachedObj.obj, DEFAULT_TO_SPRITE);
-	}
-
-	ClearObjectReference(&input->attachedObj);
-
-	if (input->target != NULL)
-	{
-		SDL_DestroyTexture(input->target);
-		input->target = NULL;
-	}
-
-	return;
-}
-
-void removeAllCameraViewsFromList(CameraViewList *list)
-{
-	for (int i = 0; i < VIEW_COUNT; i++)
-	{	
-		if (list->views[i].active)
-		{
-			removeCameraView(&list->views[i]);
-		}
-	}
-
-	return;
-}
-
-void removeAllCameraViews(World *GameWorld)
-{
-	removeAllCameraViewsFromList(&GameWorld->CameraViews);
-
-	return;
-}
-
-void renderCameraViews(Camera mainCam, World *GameWorld, SDL_Renderer *Screen, Layer drawLayer)
-{
-	if (RenderSettings.drawCamViews == false || GameWorld == NULL)
-	{
-		return;
-	}
-
-	CameraView *list = GameWorld->CameraViews.views;
-
-	bool prevHUD = RenderSettings.drawHUD;
-	RenderSettings.drawHUD = false;
-	RenderSettings.drawCamViews = false;
-
-	float halfW = (float)(mainCam.width >> 1);
-	float halfH = (float)(mainCam.height >> 1);
-	SDL_FRect box = {0};
-
-	SDL_Texture *previousTarget = SDL_GetRenderTarget(Screen);
-
-	for (int i = 0; i < VIEW_COUNT; i++)
-	{
-		if (!list[i].active)
-		{
-			continue;
-		}
-
-		if (list[i].attachedObj.obj != NULL)
-		{
-			if (ObjectDeleted(list[i].attachedObj))
-			{
-				removeCameraView(&list[i]);
-				continue;
-			}
-
-			Object *attached = GetObject(list[i].attachedObj);
-
-			list[i].layer = getDisplayLayer(attached);
-			list[i].direction = getDisplayDirection(attached);
-
-
-			PhysicsBox *objBox = &attached->ObjectBox;
-			if (getRenderMode(attached) == SINGLE)
-			{
-				box.w = list[i].viewWidth;
-				box.h = list[i].viewHeight;
-				box.x = (objBox->xSize / 2) + objBox->xPos - (box.w / 2.0) + halfW;
-				box.y = (objBox->ySize / 2) - objBox->yPos + (box.h / 2.0) + halfH;	
-			}
-			else
-			{
-				box.w = objBox->xSize;
-				box.h = objBox->ySize;
-				box.x = halfW + objBox->xPos;
-				box.y = halfH - objBox->yPos - box.h;
-			}	
-		}
-		else
-		{
-			box.x = list[i].viewXPos + halfW;
-			box.y = list[i].viewYPos + halfH;
-			box.w = list[i].viewWidth;
-			box.h = list[i].viewHeight;
-		}
-
-		if (list[i].layer != drawLayer)
-		{
-			continue;
-		}
-
-		if (list[i].layer != HUD)
-		{
-			box.x -= mainCam.CameraX;
-			box.y += mainCam.CameraY;
-		}
-
-		if (box.x > GameWorld->MainCamera.zoomedWidth || box.y > GameWorld->MainCamera.zoomedHeight || box.x + box.w < 0 || box.y + box.h < 0)
-		{
-			continue;
-		}
-
-		if (list[i].nextRender <= TickNumber())
-		{
-			if (list[i].target == NULL)
-			{
-				removeCameraView(&list[i]);
-				continue;			
-			}
-
-			SDL_SetRenderTarget(Screen, list[i].target);
-			SDL_RenderClear(Screen);
-
-			if (list[i].useMainCam)
-			{
-				RenderEngine(mainCam, GameWorld, Screen);
-			}
-			else
-			{
-				RenderEngine(list[i].cam, GameWorld, Screen);
-			}
-
-			SDL_SetRenderTarget(Screen, previousTarget);
-
-			list[i].nextRender = TickNumber() + list[i].ticksUntilRefresh;
-		}
-
-		if (list[i].direction != DEFAULT_DIRECTION)
-		{
-			SDL_RenderTextureRotated(Screen, list[i].target, NULL, &box, list[i].direction - DEFAULT_DIRECTION, NULL, SDL_FLIP_NONE);
-		}
-		else
-		{
-			SDL_RenderTexture(Screen, list[i].target, NULL, &box);
-		}
-	}
-
-	RenderSettings.drawHUD = prevHUD;
-	RenderSettings.drawCamViews = true;
-
-	return;
 }
 
 
@@ -982,7 +669,7 @@ int FPSCounter(World *GameWorld)
 
     if (DebugSettings.FPSCounter == 0 && textRef != NULL)
     {
- 		RemoveText(textRef, GameWorld);
+ 		RemoveTextFromWorld(textRef, GameWorld);
  		textRef = NULL;
     }
 
@@ -1619,10 +1306,18 @@ void InitialiseDebugSettings(void)
 
 	DebugSettings.noclip = false;
 
-	memset(&DebugSettings.DebugFont, 0, sizeof(Font));
-    DebugSettings.DebugFont.font = TTF_OpenFont(DEBUG_FONT, DebugSettings.DebugTextPointSize);
-    DebugSettings.DebugFont.deleteWhenUnused = false;
-    InitialiseTextList(&DebugSettings.DebugTextList);
+    InitialiseTextSystem(&DebugSettings.DebugTexts);
+    Font *debugFont = loadFontWithSize(DEBUG_FONT, "DebugFont", DebugSettings.DebugTextPointSize, &DebugSettings.DebugTexts);
+    if (debugFont == NULL)
+    {
+    	// error
+    	printf("\n no debug font!");
+    	return;
+    }
+
+    debugFont->deleteWhenUnused = false;
+
+    return;
 }
 
 
@@ -1725,7 +1420,6 @@ bool inRange(int input, int low, int high)
 	{
 		return true;
 	}
-	
 }
 
 bool inRangeExclusive(int input, int low, int high)
@@ -1738,7 +1432,6 @@ bool inRangeExclusive(int input, int low, int high)
 	{
 		return true;
 	}
-	
 }
 
 int max(int left, int right)

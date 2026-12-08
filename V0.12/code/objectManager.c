@@ -1608,7 +1608,7 @@ bool InflictDamage(int damage, Object *target, World *GameWorld)
 	else
 	{
 		targetHp->recoverTick = TickNumber() + targetHp->invincibilityTicks;
-		PlayObjectAnimation("Hurt", target, GameWorld);
+		PlayObjectAnimation("Hurt", target);
 	}
 
 	return true;

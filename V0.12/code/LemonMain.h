@@ -32,29 +32,6 @@ EXPORT void SetTickNumber(Uint64 input);
 EXPORT int FPSCounter(World *GameWorld);
 
 
-EXPORT void InitialiseCameraViews(CameraViewList *list);
-
-EXPORT CameraView* addCameraViewToList(float camX, float camY, int camWidth, int camHeight, float viewPosX, float viewPosY, float width, float height, bool useMain, CameraViewList *list);
-
-EXPORT CameraView* addCameraView(float camX, float camY, int camWidth, int camHeight, float viewX, float viewY, float viewWidth, float viewHeight, World *GameWorld);
-
-EXPORT CameraView* addMainCameraView(float viewX, float viewY, float width, float height, World *GameWorld);
-
-EXPORT void attachCameraViewToObject(CameraView *input, Object *attach);
-
-EXPORT CameraView* getCameraView(World *GameWorld, int id);
-
-EXPORT void printCameraViewInfo(CameraViewList *list);
-
-EXPORT void removeCameraView(CameraView *input);
-
-EXPORT void removeAllCameraViewsFromList(CameraViewList *list);
-
-EXPORT void removeAllCameraViews(World *GameWorld);
-
-EXPORT void renderCameraViews(Camera mainCam, World *GameWorld, SDL_Renderer *Screen, Layer drawLayer);
-
-
 EXPORT void AddGameFlag(const char name[], int startValue);
 
 EXPORT int CheckGameFlag(const char name[]);

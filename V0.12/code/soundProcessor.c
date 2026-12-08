@@ -256,10 +256,12 @@ void startSoundStream(SoundInstance *sound, SDL_IOStream *audio)
 
 SoundInstance* PlaySoundFadeIn(const char fileName[], ChannelName channel, float secondsToFade)
 {
-	//Sint64 milis = (Sint64)(1000.0 * secondsToFade);
-	//SDL_SetNumberProperty(propertiesContainer, MIX_PROP_PLAY_FADE_IN_MILLISECONDS_NUMBER, milis);
+	SDL_PropertiesID propertiesContainer = SDL_CreateProperties();
+	Sint64 milis = (Sint64)(1000.0 * secondsToFade);
+	SDL_SetNumberProperty(propertiesContainer, MIX_PROP_PLAY_FADE_IN_MILLISECONDS_NUMBER, milis);
 	SoundInstance *sound = PlaySound(fileName, 1.0, channel);
-	//SDL_SetNumberProperty(propertiesContainer, MIX_PROP_PLAY_FADE_IN_MILLISECONDS_NUMBER, 0);
+	SDL_SetNumberProperty(propertiesContainer, MIX_PROP_PLAY_FADE_IN_MILLISECONDS_NUMBER, 0);
+	SDL_DestroyProperties(propertiesContainer);
 
 	return sound;
 }

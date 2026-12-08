@@ -5,25 +5,25 @@ void loadFrameEvents(LemonFile *file, AnimationFrame *newFrame, Animation *anim)
 
 FuncResult StopAnimation(DisplayData *inputData);
 
-FuncResult startThisAnimation(Animation *anim, DisplayData *inputData, World *GameWorld);
+FuncResult startThisAnimation(Animation *anim, DisplayData *inputData);
 
 FuncResult SetAnimationLoopCount(int loopCount, DisplayData *input);
 
 
-FuncResult PlayAnimation(const char desiredName[], DisplayData *inputData, World *GameWorld);
+FuncResult PlayAnimation(const char desiredName[], DisplayData *inputData);
 
-FuncResult PlayObjectAnimation(const char desiredName[], Object *input, World *GameWorld);
-
-
-FuncResult PlayAnimationByIndex(int index, DisplayData *inputData, World *GameWorld);
-
-FuncResult PlayObjectAnimationByIndex(int index, Object *input, World *GameWorld);
+FuncResult PlayObjectAnimation(const char desiredName[], Object *input);
 
 
-FuncResult PlayNewAnimation(const char desiredName[], DisplayData *inputData, World *GameWorld);
+FuncResult PlayAnimationByIndex(int index, DisplayData *inputData);
+
+FuncResult PlayObjectAnimationByIndex(int index, Object *input);
 
 
-FuncResult SwitchAnimation(const char desiredName[], DisplayData *inputData, World *GameWorld);
+FuncResult PlayNewAnimation(const char desiredName[], DisplayData *inputData);
+
+
+FuncResult SwitchAnimation(const char desiredName[], DisplayData *inputData);
 
 
 int getAnimationIndex(const char animationName[], DisplayData *inputData);

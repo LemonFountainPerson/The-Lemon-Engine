@@ -55,7 +55,7 @@
 
 #define DEFAULT_TEXTURE "Missing.png"
 #define DEFAULT_FONT "PTSansBold"
-#define DEBUG_FONT "LemonData/Fonts/PTSansBold.ttf"
+#define DEBUG_FONT "PTSansBold.ttf"
 #define DEFAULT_TEXT_SIZE 44.0
 
 #define MAX_OBJECTS_RENDER 512
@@ -151,7 +151,7 @@
 
 #define SPACE_BETWEEN_TEXT 5
 #define DEBUG_TEXT_MAX_LENGTH 400
-#define EXPERIMENTAL_TEXT false		// disable to revert text rendering to old method
+#define OBJECT_BASED_TEXT_BOXES false		// enable to revert text rendering to old method
 
 #define VIEW_COUNT 8
 #define DEFAULT_VIEW_REFRESH_RATE 30

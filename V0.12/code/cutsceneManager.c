@@ -344,7 +344,7 @@ FuncResult RunSceneAction(World *GameWorld)
 			char *animName = data->animate.animationName;
 			int loopCount = data->animate.loopCount;
 
-			PlayAnimation(animName, actorDisplay, GameWorld);
+			PlayAnimation(animName, actorDisplay);
 			SetAnimationLoopCount(loopCount, actorDisplay);
 		} break;
 
@@ -362,7 +362,7 @@ FuncResult RunSceneAction(World *GameWorld)
 
 			if (data->animate.animationTriggered == 0)
 			{
-				PlayAnimation(animName, actorDisplay, GameWorld);
+				PlayAnimation(animName, actorDisplay);
 				SetAnimationLoopCount(loopCount, actorDisplay);
 				data->animate.animationTriggered = 1;
 			}
