@@ -932,24 +932,25 @@ void MasterControls(World *GameWorld, SDL_Window *window)
 
 	if (DebugSettings.PauseEngine == ENGINE_PAUSED || GameWorld->Player.PlayerPtr == NULL)
 	{
+		float speed = 512.0 * DeltaTime();
 		if (ButtonHeld(LMN_LEFT))
 		{
-			GameWorld->MainCamera.CameraX -= 256.0 * deltaTime;
+			GameWorld->MainCamera.CameraX -= speed;
 		}
 
 		if (ButtonHeld(LMN_RIGHT))
 		{
-			GameWorld->MainCamera.CameraX += 256.0 * deltaTime;
+			GameWorld->MainCamera.CameraX += speed;
 		}
 
 		if (ButtonHeld(LMN_UP))
 		{
-			GameWorld->MainCamera.CameraY += 256.0 * deltaTime;
+			GameWorld->MainCamera.CameraY += speed;
 		}
 
 		if (ButtonHeld(LMN_DOWN))
 		{
-			GameWorld->MainCamera.CameraY -= 256.0 * deltaTime;
+			GameWorld->MainCamera.CameraY -= speed;
 		}
 	}
 

@@ -115,6 +115,40 @@ int restrictCameraToBounds(Camera *inputCamera)
 	return LEMON_SUCCESS;
 }
 
+void SetCameraSize(Camera *input, int width, int height)
+{
+	if (width < 1 || height < 1)
+	{
+		return;
+	}
+
+	input->width = width / input->zoomX;
+	input->height = height / input->zoomY;
+
+	return;
+}
+
+void SetCameraZoom(Camera *input, float zoomX, float zoomY)
+{
+	if (zoomX < MINIMUM_ZOOM || zoomY < MINIMUM_ZOOM)
+	{
+		return;
+	}
+
+	input->width *= input->zoomX / zoomX;
+	input->zoomX = zoomX;
+
+	input->height *= input->zoomY / zoomY;
+	input->zoomY = zoomY;
+
+	return;
+}
+
+void ChangeCameraZoom(Camera *input, float zoomX, float zoomY)
+{
+	SetCameraZoom(input, input->zoomX + zoomX, input->zoomY + zoomY);
+}
+
 void enableMenuCamera(Camera *input, float xPos, float yPos)
 {
 	// if already on menu state, dont repeat steps
@@ -184,7 +218,6 @@ int drawObjects(Camera inputCamera, World *GameWorld, SDL_Renderer *Screen)
 				continue;
 			}
 
-			SDL_SetRenderScale(Screen, 1.0, 1.0);
 			SDL_SetRenderLogicalPresentation(Screen, hudCam.width, hudCam.height, SDL_LOGICAL_PRESENTATION_STRETCH);
 
 			for (int index = 0; index < objectCount[HUD]; index++)
@@ -194,7 +227,6 @@ int drawObjects(Camera inputCamera, World *GameWorld, SDL_Renderer *Screen)
 
 			renderCameraViews(hudCam, GameWorld, Screen, HUD);
 
-			SDL_SetRenderScale(Screen, inputCamera.zoomX, inputCamera.zoomY);
 			SDL_SetRenderLogicalPresentation(Screen, inputCamera.width, inputCamera.height, SDL_LOGICAL_PRESENTATION_STRETCH);
 		}
 		else
@@ -234,7 +266,7 @@ int renderObject(Camera inputCamera, Object *input, SDL_Renderer *Screen, World 
 		return EXECUTION_UNNECESSARY;
 	}
 
-	const Sprite *spritePtr = inputData.spriteBuffer;
+	const Sprite spritePtr = *inputData.spriteBuffer;
 
 
 	// Locate object on screen
@@ -281,7 +313,7 @@ int renderObject(Camera inputCamera, Object *input, SDL_Renderer *Screen, World 
 
 	if (inputRenderMode == DEFAULT_TO_SPRITE)
 	{
-		inputRenderMode = spritePtr->RenderMode;
+		inputRenderMode = spritePtr.RenderMode;
 	}
 
 	if (inputRenderMode == TILE)
@@ -294,8 +326,8 @@ int renderObject(Camera inputCamera, Object *input, SDL_Renderer *Screen, World 
 
 	if (inputRenderMode == SINGLE)
 	{
-		inputBox.xSize = (float)spritePtr->width;
-		inputBox.ySize = (float)spritePtr->height;
+		inputBox.xSize = (float)spritePtr.width;
+		inputBox.ySize = (float)spritePtr.height;
 		screenX = centerX - (inputBox.xSize / 2);
 		screenY = centerY - (inputBox.ySize / 2);
 	}
@@ -318,7 +350,7 @@ int renderObject(Camera inputCamera, Object *input, SDL_Renderer *Screen, World 
 	float screenX2 = screenX + inputBox.xSize;
 	float screenY2 = screenY + inputBox.ySize;
 
-	if (screenX >= inputCamera.zoomedWidth || screenX2 < 0 || screenY2 < 0 || screenY >= inputCamera.zoomedHeight)
+	if (screenX >= inputCamera.width || screenX2 < 0 || screenY2 < 0 || screenY >= inputCamera.height)
 	{
 		return INVALID_DATA;
 	}
@@ -339,13 +371,13 @@ int renderObject(Camera inputCamera, Object *input, SDL_Renderer *Screen, World 
 			renderPoly[i].color.a -= inputData.transparency;
 		}
 
-		SDL_RenderGeometry(Screen, spritePtr->texture, renderPoly, polygon->vertices, polygon->indicies, 0);
+		SDL_RenderGeometry(Screen, spritePtr.texture, renderPoly, polygon->vertices, polygon->indicies, 0);
 		return LEMON_SUCCESS;
 	}
 
 
 	Uint8 alphaVal = (Uint8)fClamp((1.0 - inputData.transparency) * 255.0, 0.0, 255.0); 
-	SDL_SetTextureAlphaMod(spritePtr->texture, alphaVal);
+	SDL_SetTextureAlphaMod(spritePtr.texture, alphaVal);
 
 	SDL_FRect renderBox;
 	renderBox.x = screenX;
@@ -371,11 +403,11 @@ int renderObject(Camera inputCamera, Object *input, SDL_Renderer *Screen, World 
 	}
 	else if (renderDirection != DEFAULT_DIRECTION)
 	{
-		SDL_RenderTextureRotated(Screen, spritePtr->texture, NULL, &renderBox, renderDirection - DEFAULT_DIRECTION, NULL, flip);
+		SDL_RenderTextureRotated(Screen, spritePtr.texture, NULL, &renderBox, renderDirection - DEFAULT_DIRECTION, NULL, flip);
 	}
 	else
 	{
-		SDL_RenderTextureRotated(Screen, spritePtr->texture, NULL, &renderBox, 0.0, NULL,flip);
+		SDL_RenderTextureRotated(Screen, spritePtr.texture, NULL, &renderBox, 0.0, NULL, flip);
 	}
 	
 	RenderSettings.drawnObjects++;
@@ -400,38 +432,38 @@ void cullTiledSprite(SDL_FRect *renderBox, Camera inputCamera, float sWidth, flo
 		renderBox->y = calculated;
 	}
 
-	if ((renderBox->x + renderBox->w) > inputCamera.zoomedWidth)
+	if ((renderBox->x + renderBox->w) > inputCamera.width)
 	{
-		float offset = inputCamera.zoomedWidth - renderBox->x;
+		float offset = inputCamera.width - renderBox->x;
 		renderBox->w = offset + fModulo((renderBox->w + offset), sWidth); 
 	}
 
-	if ((renderBox->y + renderBox->h) > inputCamera.zoomedHeight)
+	if ((renderBox->y + renderBox->h) > inputCamera.height)
 	{
-		float offset = inputCamera.zoomedHeight - renderBox->y;
+		float offset = inputCamera.height - renderBox->y;
 		renderBox->h = offset + fModulo((renderBox->h + offset), sHeight); 
 	}
 }
 
 int renderTiledSprite(SDL_Renderer *Screen, Camera inputCamera, DisplayData inputData, SDL_FRect *renderBox, TileMap *map)
 {
-	const Sprite *sprite = inputData.spriteBuffer;
+	const Sprite sprite = *inputData.spriteBuffer;
 	SDL_FRect spriteBox;
 
 
-	if (map == NULL || sprite->width < ((int)map->tileSize * 3) || sprite->height < ((int)map->tileSize * 3))
+	if (map == NULL || sprite.width < ((int)map->tileSize * 3) || sprite.height < ((int)map->tileSize * 3))
 	{
-		float modPixelY = (float)modulo(inputData.pixelYOffset, sprite->height);
-		float fHeight = (float)sprite->height;
+		float modPixelY = (float)modulo(inputData.pixelYOffset, sprite.height);
+		float fHeight = (float)sprite.height;
 		spriteBox.x = (float)inputData.pixelXOffset;
-		spriteBox.w = (float)sprite->width - spriteBox.x;
+		spriteBox.w = (float)sprite.width - spriteBox.x;
 		spriteBox.h = fClamp(fHeight - modPixelY, 0.0, renderBox->h);
 		spriteBox.y = fHeight - fClamp((modPixelY + spriteBox.h), 0.0, fHeight);
 
 		// cull rendered box to visible portion, as tiled sprites can be infinitely long
 		cullTiledSprite(renderBox, inputCamera, spriteBox.w, spriteBox.h);
 
-		SDL_RenderTextureTiled(Screen, sprite->texture, &spriteBox, inputData.size, renderBox);
+		SDL_RenderTextureTiled(Screen, sprite.texture, &spriteBox, inputData.size, renderBox);
 
 		return LEMON_SUCCESS;
 	}
@@ -456,7 +488,7 @@ int renderTiledSprite(SDL_Renderer *Screen, Camera inputCamera, DisplayData inpu
 		cullTiledSprite(&tileBox, inputCamera, map->tileSize, map->tileSize);
 		if (renderBox->h > renderSize2)
 		{
-			SDL_RenderTextureTiled(Screen, sprite->texture, &spriteBox, inputData.size, &tileBox);
+			SDL_RenderTextureTiled(Screen, sprite.texture, &spriteBox, inputData.size, &tileBox);
 		}
 
 		if (renderBox->h > renderSize)
@@ -467,7 +499,7 @@ int renderTiledSprite(SDL_Renderer *Screen, Camera inputCamera, DisplayData inpu
 			tileBox.y = renderBox->y + renderBox->h - renderSize;
 			tileBox.h = renderSize;
 		
-			SDL_RenderTextureTiled(Screen, sprite->texture, &spriteBox, inputData.size, &tileBox);
+			SDL_RenderTextureTiled(Screen, sprite.texture, &spriteBox, inputData.size, &tileBox);
 		}
 
 		// render top middle line
@@ -476,7 +508,7 @@ int renderTiledSprite(SDL_Renderer *Screen, Camera inputCamera, DisplayData inpu
 		tileBox.y = renderBox->y;
 		tileBox.h = renderSize;
 
-		SDL_RenderTextureTiled(Screen, sprite->texture, &spriteBox, inputData.size, &tileBox);
+		SDL_RenderTextureTiled(Screen, sprite.texture, &spriteBox, inputData.size, &tileBox);
 	}
 
 	if (renderBox->w > renderSize)
@@ -494,7 +526,7 @@ int renderTiledSprite(SDL_Renderer *Screen, Camera inputCamera, DisplayData inpu
 
 		if (renderBox->h > renderSize2)
 		{
-			SDL_RenderTextureTiled(Screen, sprite->texture, &spriteBox, inputData.size, &tileBox);
+			SDL_RenderTextureTiled(Screen, sprite.texture, &spriteBox, inputData.size, &tileBox);
 		}
 
 		if (renderBox->h > renderSize)
@@ -505,7 +537,7 @@ int renderTiledSprite(SDL_Renderer *Screen, Camera inputCamera, DisplayData inpu
 			tileBox.y = renderBox->y + renderBox->h - renderSize;
 			tileBox.h = renderSize;
 		
-			SDL_RenderTextureTiled(Screen, sprite->texture, &spriteBox, inputData.size, &tileBox);
+			SDL_RenderTextureTiled(Screen, sprite.texture, &spriteBox, inputData.size, &tileBox);
 		}
 		
 
@@ -515,7 +547,7 @@ int renderTiledSprite(SDL_Renderer *Screen, Camera inputCamera, DisplayData inpu
 		tileBox.y = renderBox->y;
 		tileBox.h = renderSize;
 
-	  	SDL_RenderTextureTiled(Screen, sprite->texture, &spriteBox, inputData.size, &tileBox);
+	  	SDL_RenderTextureTiled(Screen, sprite.texture, &spriteBox, inputData.size, &tileBox);
 	}
 
 	// render middle left line
@@ -531,7 +563,7 @@ int renderTiledSprite(SDL_Renderer *Screen, Camera inputCamera, DisplayData inpu
 
 	if (renderBox->h > renderSize2)
 	{
-		SDL_RenderTextureTiled(Screen, sprite->texture, &spriteBox, inputData.size, &tileBox);
+		SDL_RenderTextureTiled(Screen, sprite.texture, &spriteBox, inputData.size, &tileBox);
 	}
 
 	if (renderBox->h > renderSize)
@@ -542,7 +574,7 @@ int renderTiledSprite(SDL_Renderer *Screen, Camera inputCamera, DisplayData inpu
 		tileBox.y = renderBox->y + renderBox->h - renderSize;
 		tileBox.h = renderSize;
 
-		SDL_RenderTextureTiled(Screen, sprite->texture, &spriteBox, inputData.size, &tileBox);
+		SDL_RenderTextureTiled(Screen, sprite.texture, &spriteBox, inputData.size, &tileBox);
 	}
 	
 
@@ -552,13 +584,12 @@ int renderTiledSprite(SDL_Renderer *Screen, Camera inputCamera, DisplayData inpu
 	tileBox.y = renderBox->y;
 	tileBox.h = renderSize;
 
-	SDL_RenderTextureTiled(Screen, sprite->texture, &spriteBox, inputData.size, &tileBox);
+	SDL_RenderTextureTiled(Screen, sprite.texture, &spriteBox, inputData.size, &tileBox);
 
 
 	return LEMON_SUCCESS;
 }
 
-// to do: fix
 int renderBackGroundSprite(Camera inputCamera, BackgroundData *WorldBackground, SDL_Renderer *Screen)
 {
 	if (Screen == NULL || WorldBackground == NULL || WorldBackground->BackgroundSpriteBuffer == NULL)
@@ -581,6 +612,7 @@ int renderBackGroundSprite(Camera inputCamera, BackgroundData *WorldBackground, 
 
 	Sprite *backGround = WorldBackground->BackgroundSpriteBuffer;
 	SDL_FRect renderTarget = {0};
+	
 
 	switch (bgRenderMode)
 	{
@@ -590,12 +622,13 @@ int renderBackGroundSprite(Camera inputCamera, BackgroundData *WorldBackground, 
 
 	case SINGLE_BACKGROUND:
 	{	
-		float XParallax = inputCamera.CameraX * WorldBackground->bgParallax;
-		float YParallax = inputCamera.CameraY * WorldBackground->bgParallax;
+		float XParallax = (inputCamera.CameraX * WorldBackground->bgParallax);
+		float YParallax = (inputCamera.CameraY * WorldBackground->bgParallax);
+
 		renderTarget.w = (float)backGround->width;
 		renderTarget.h = (float)backGround->height;
-		renderTarget.x = (inputCamera.zoomedWidth >> 1) - XParallax - (backGround->width >> 1);
-		renderTarget.y = (inputCamera.zoomedHeight >> 1) + YParallax - (backGround->height >> 1);
+		renderTarget.x = (inputCamera.width / 2) - (renderTarget.w / 2) - XParallax;
+		renderTarget.y = (inputCamera.height / 2) - (renderTarget.h / 2) + YParallax;
 
 		SDL_RenderTexture(Screen, backGround->texture, NULL, &renderTarget);
 	} break;
@@ -603,12 +636,13 @@ int renderBackGroundSprite(Camera inputCamera, BackgroundData *WorldBackground, 
 	case TILE:
 	case TILE_BACKGROUND:
 	{
-		float XParallax = inputCamera.CameraX * WorldBackground->bgParallax;
-		float YParallax = inputCamera.CameraY * WorldBackground->bgParallax;
-		renderTarget.w = (float)(ScreenData.screenWidth << 1);
-		renderTarget.h = (float)(ScreenData.screenHeight << 1);
-		renderTarget.x = (float)modulo((inputCamera.zoomedWidth >> 1) - XParallax - (backGround->width >> 1), backGround->width) - backGround->width;
-		renderTarget.y = (float)modulo((inputCamera.zoomedHeight >> 1) + YParallax - (backGround->height >> 1), backGround->height) - backGround->height;
+		float XParallax = (inputCamera.CameraX * WorldBackground->bgParallax);
+		float YParallax = (inputCamera.CameraY * WorldBackground->bgParallax);
+
+		renderTarget.w = (float)(ScreenData.screenWidth * 2);
+		renderTarget.h = (float)(ScreenData.screenHeight * 2);
+		renderTarget.x = fModulo((inputCamera.width / 2) - XParallax - (backGround->width / 2), (float)backGround->width) - backGround->width;
+		renderTarget.y = fModulo((inputCamera.height / 2) + YParallax - (backGround->height / 2), (float)backGround->height) - backGround->height;
 
 		SDL_RenderTextureTiled(Screen, backGround->texture, NULL, 1.0, &renderTarget);
 	} break;
@@ -629,14 +663,14 @@ int renderBackGroundSprite(Camera inputCamera, BackgroundData *WorldBackground, 
 		int pitch = backGround->width / tilePos.w;
 		int gridWidth = plane->GridWidth;
 		int gridHeight = plane->GridHeight;
-		int renderTilesX = (inputCamera.zoomedWidth / tilePos.w) + 2;
-		int renderTilesY = (inputCamera.zoomedHeight / tilePos.h) + 2;
+		int renderTilesX = (inputCamera.width / tilePos.w) + 2;
+		int renderTilesY = (inputCamera.height / tilePos.h) + 2;
 
 		Uint8 *tiles = plane->tiles;
 		Uint8 tileID = 0;
 
-		renderTarget.y = inputCamera.CameraY + (inputCamera.zoomedHeight >> 1) - plane->yPos - (gridHeight * tilePos.h);
-		float xOrigin = -inputCamera.CameraX + plane->xPos + (inputCamera.zoomedWidth >> 1);
+		renderTarget.y = inputCamera.CameraY + (inputCamera.height >> 1) - plane->yPos - (gridHeight * tilePos.h);
+		float xOrigin = -inputCamera.CameraX + plane->xPos + (inputCamera.width >> 1);
 
 		int startIndexY = fClamp((-renderTarget.y / tilePos.h), 0, (float)gridHeight);
 		renderTarget.y += startIndexY * (int)tilePos.h - (floor(inputCamera.CameraY) - inputCamera.CameraY);
@@ -707,7 +741,6 @@ int getTileAtPosition(float x, float y, TilePlane *input)
 
 void RenderTextElements(Camera renderCamera, World *GameWorld, SDL_Renderer *Screen)
 {
-	SDL_SetRenderScale(Screen, 1.0, 1.0);
 	SDL_SetRenderLogicalPresentation(Screen, ScreenData.screenWidth, ScreenData.screenHeight, SDL_LOGICAL_PRESENTATION_STRETCH);
 
 	// render in-game text (immune to camera zoom, centered on the screen)
@@ -731,7 +764,6 @@ void RenderTextElements(Camera renderCamera, World *GameWorld, SDL_Renderer *Scr
 		RenderText(&DebugSettings.ConsoleText[1], NULL, renderCamera, Screen);
 	}
 
-    SDL_SetRenderScale(Screen, renderCamera.zoomX, renderCamera.zoomY);
     SDL_SetRenderLogicalPresentation(Screen, renderCamera.width, renderCamera.height, SDL_LOGICAL_PRESENTATION_STRETCH);
 
     return;
@@ -809,11 +841,6 @@ void RenderText(Text *input, TextSystem *system, Camera inputCamera, SDL_Rendere
 		return;
 	}
 
-	if (input->CameraRelative)
-	{
-		SDL_SetRenderScale(Screen, inputCamera.zoomX, inputCamera.zoomY);
-	}
-
 	TTF_DrawRendererText(input->text, correctedX, correctedY);
 
 	if (TextSettings.Typing && TextSettings.typingText == input)
@@ -833,11 +860,6 @@ void RenderText(Text *input, TextSystem *system, Camera inputCamera, SDL_Rendere
 		box.y = correctedY + TextSettings.cursorYPos + 3.0;
 		SDL_SetRenderDrawColor(Screen, 0xFF, 0xFF, 0xFF, 0xFF);
 		SDL_RenderFillRect(Screen, &box);
-	}
-
-	if (input->CameraRelative)
-	{
-		SDL_SetRenderScale(Screen, 1.0, 1.0);
 	}
 
 	return;
@@ -909,8 +931,6 @@ CameraView* addCameraViewToList(float camX, float camY, int camWidth, int camHei
 			views[i].cam.prevCameraY = camY;
 			views[i].cam.width = camWidth;
 			views[i].cam.height = camHeight;
-			views[i].cam.zoomedWidth = camWidth;
-			views[i].cam.zoomedHeight = camHeight;
 			
 			views[i].viewXPos = viewPosX - (width / 2.0);
 			views[i].viewYPos = -viewPosY - (height / 2.0);
@@ -995,7 +1015,7 @@ void printCameraViewInfo(CameraViewList *list)
 			if (attached != NULL)
 			{
 				putConsole("%d: (Active) (Attached object Index: %d) CamX: %.2f CamY: %.2f  Ticks until render: %lld", 
-					i, attached->index, views[i].cam.CameraX, views[i].cam.CameraY, views[i].cam.zoomedWidth, views[i].ticksUntilRefresh);
+					i, attached->index, views[i].cam.CameraX, views[i].cam.CameraY, views[i].ticksUntilRefresh);
 			}
 			else
 			{
@@ -1125,7 +1145,7 @@ void renderCameraViews(Camera mainCam, World *GameWorld, SDL_Renderer *Screen, L
 			box.y += mainCam.CameraY;
 		}
 
-		if (box.x > GameWorld->MainCamera.zoomedWidth || box.y > GameWorld->MainCamera.zoomedHeight || box.x + box.w < 0 || box.y + box.h < 0)
+		if (box.x > GameWorld->MainCamera.width || box.y > GameWorld->MainCamera.height || box.x + box.w < 0 || box.y + box.h < 0)
 		{
 			continue;
 		}

@@ -140,7 +140,7 @@ FuncResult UpdateObjects(World *GameWorld);
 
 int ObjectBehaviour(World *GameWorld, Object *inputObject);
 
-int updateObjectDisplays(World *GameWorld);
+int UpdateObjectDisplays(World *GameWorld, float deltaTime);
 
 int UpdateObjectDisplay(Object *inputObject, float deltaTime, World *GameWorld);
 
@@ -162,7 +162,7 @@ int ResolvePhysicsObjects(World *GameWorld);
 int UpdateParentChildLink(Object *inputObject);
 
 
-FuncResult updateObjectsFrame(World *GameWorld);
+FuncResult UpdateObjectsFrame(World *GameWorld);
 
 int ExecuteFrameUpdateFunction(FrameUpdateFunction *inputFunction, World *GameWorld);
 

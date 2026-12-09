@@ -13,13 +13,69 @@ int StartGame(World *GameWorld)
 	loadSettings(0, GameWorld);
 
 	// Logic for handle flow of menus and levels, etc can go here for game start
-	loadLevel(1, GameWorld);
+	loadLevel(0, GameWorld);
 
-	AttachTextToObject(AddText("cursor", 0.0, 0.0, GameWorld), FindObject("Cursor", GameWorld));
 
 	return LEMON_SUCCESS;
 }
 #endif
+
+
+static Uint64 prevTickVal = 0;
+
+int PauseGame(World *GameWorld)
+{
+	if (GameWorld == NULL)
+	{
+		return MISSING_DATA;
+	}
+
+	if (GameWorld->GameState == LOADING)
+	{
+		return ACTION_DISABLED;
+	}
+
+	GameWorld->GamePaused = 1;
+	AcknowledgeHeldButtons();
+	HideHUD(&GameWorld->ObjectList);
+	prevTickVal = TickNumber();
+	DisableInput(1);
+	AddObject(GameWorld, UI_ELEMENT, 0, 0, PAUSE_MENU_CONTROLLER, 0, 0);
+
+	// In order to have objects be visible in the pause menu while hiding objects from the previous scene, the camera can be moved elsewhere
+	// and is restored to its previous position when unpaused  
+	// enableMenuCamera(&GameWorld->MainCamera, -3200.0, 0.0);
+
+
+	return LEMON_SUCCESS;
+}
+
+int ResumeGame(World *GameWorld)
+{
+	if (GameWorld == NULL)
+	{
+		return MISSING_DATA;
+	}
+
+	if (GameWorld->GamePaused == 0)
+	{
+		return EXECUTION_UNNECESSARY;
+	}
+
+
+	GameWorld->GamePaused = 0;
+	ShowHUD(&GameWorld->ObjectList);
+	RestoreInputLevel(1);
+
+	if (Networking.connectMode == OFFLINE)
+	{
+		SetTickNumber(prevTickVal);
+	}
+	
+	return LEMON_SUCCESS;
+}
+
+
 
 
 // Game events
@@ -176,7 +232,7 @@ int ExecuteGameEvent(GameEvent *inputEvent, World *GameWorld, RenderFrame *Scree
 
 				centerOnXY(GameWorld->Player.PlayerPtr, Pos.x, Pos.y);
 				ResetPlayer(&GameWorld->Player);
-				PlaySound("Objects/DoorOpen", 1.0, OBJECT_SFX);
+				PlaySound("Objects/DoorOpen.mp3", 1.0, OBJECT_SFX);
 			} break;
 
 		case EVENT_SET_BRIGHTNESS:
@@ -237,9 +293,14 @@ int ExecuteGameEvent(GameEvent *inputEvent, World *GameWorld, RenderFrame *Scree
 
 		case EVENT_SET_TICKRATE:
 			{
-				EngineSettings.GameTicksPerSecond = getGameEventInt(inputEvent, "tickrate");
+				int tickrate = getGameEventInt(inputEvent, "tickrate");
 
-				EngineSettings.TickDelta = (Uint64)(NS_PER_SECOND/(double)EngineSettings.GameTicksPerSecond);
+				if (tickrate > 0)
+				{
+					EngineSettings.GameTicksPerSecond = tickrate;
+
+					EngineSettings.TickDelta = (Uint64)(NS_PER_SECOND/(double)EngineSettings.GameTicksPerSecond);
+				}
 			} break;
 
 		case EVENT_ADD_HURTBOX:
@@ -264,31 +325,27 @@ int ExecuteGameEvent(GameEvent *inputEvent, World *GameWorld, RenderFrame *Scree
 				AddParticleOnObject(GameWorld, animation, owner, pos.x, pos.y, lifetime);
 			} break;
 
-		// case EVENT_FREEZE:
-		// 	{
-				// if (!hasGameEventArg(inputEvent, "endTick"))
-				// {
-				// 	int freezeTicks = (int)(getGameEventFloat(inputEvent, NULL) * (float)EngineSettings.GameTicksPerSecond);
-
-				// 	if (freezeTicks > 0)
-				// 	{
-				// 		inputEvent->args[0].type = ARG_UNUSED;
-				// 		addGameEventTick(inputEvent, "endTick", TickNumber() + freezeTicks);
-				// 	}
-				// }
-				// else
-				// {
-				// 	if (TickNumber() == getGameEventTick(inputEvent, NULL))
-				// 	{
-				// 		GameWorld->GamePaused = 0;
-				// 	}
-				// 	else
-				// 	{
-				// 		GameWorld->GamePaused = 2;
-				// 		return ACTION_DISABLED;
-				// 	}
-				// }
-		// } break;
+		case EVENT_FREEZE:
+			{
+				Uint64 endTime = getGameEventTick(inputEvent, NULL);
+				if (endTime == 0)
+				{
+					Uint64 duration = (Uint64)(1000.0 * getGameEventFloat(inputEvent, NULL));
+					inputEvent->args[0].type = ARG_TICK;
+					endTime = GetTimeMS() + duration;
+					inputEvent->args[0].data.tickValue = endTime;
+				}
+				
+				if (GetTimeMS() < endTime)
+				{
+					GameWorld->GamePaused = 2;
+					return ACTION_DISABLED;
+				}
+				else if (GameWorld->GamePaused == 2)
+				{
+					GameWorld->GamePaused = 0;
+				}
+		} break;
 
 
 		default:
@@ -980,27 +1037,6 @@ int getGameEventNamedArg(GameEvent *input, const char name[], ArgType type)
 	return -1;
 }
 
-void removeGameEventArg(GameEvent *input, const char name[])
-{	
-	if (input == NULL || name == NULL)
-	{
-		return;
-	}
-
-	GameEventArg *args = input->args;
-
-	for (int i = 0; i < EVENT_VAR_COUNT; i++)
-	{
-		if (StringEquals(args[i].name, name))
-		{
-			args[i].type = ARG_UNUSED;
-			return;
-		}
-	}
-
-	return;
-}
-
 void addGameEventInt(GameEvent *input, const char name[], int val)
 {
 	GameEventArg *newArg = addGameEventNamedArg(input, name, ARG_INTEGER);
@@ -1165,6 +1201,27 @@ Object* getGameEventObject(GameEvent *input, const char name[])
 	return GetObject(input->args[index].data.object);
 }
 
+void setGameEventObject(GameEvent *input, const char name[], Object *inputObject)
+{
+	int index = getGameEventNamedArg(input, name, ARG_OBJECT);
+
+	if (index < 0)
+	{
+		return;
+	}
+
+	if (inputObject == NULL)
+	{
+		ClearObjectReference(&input->args[index].data.object);
+	}
+	else
+	{
+		SetObjectReference(&input->args[index].data.object, inputObject);
+	}
+	
+	return;
+}
+
 void addGameEventPosition(GameEvent *input, const char name[], const Position2D pos)
 {
 	GameEventArg *newArg = addGameEventNamedArg(input, name, ARG_POSITION);
@@ -1244,62 +1301,6 @@ int CountGameEventArgs(GameEvent *input)
 	}
 
 	return i;
-}
-
-
-static Uint64 prevTickVal = 0;
-
-int PauseGame(World *GameWorld)
-{
-	if (GameWorld == NULL)
-	{
-		return MISSING_DATA;
-	}
-
-	if (GameWorld->GameState == LOADING)
-	{
-		return ACTION_DISABLED;
-	}
-
-	GameWorld->GamePaused = 1;
-	AcknowledgeHeldButtons();
-	HideHUD(&GameWorld->ObjectList);
-	prevTickVal = TickNumber();
-	DisableInput(1);
-	AddObject(GameWorld, UI_ELEMENT, 0, 0, PAUSE_MENU_CONTROLLER, 0, 0);
-
-	// In order to have objects be visible in the pause menu while hiding objects from the previous scene, the camera can be moved elsewhere
-	// and is restored to its previous position when unpaused  (There should not be any level geometry before X pos 0)
-	// enableMenuCamera(&GameWorld->MainCamera, -3200.0, 0.0);
-
-
-	return LEMON_SUCCESS;
-}
-
-
-int ResumeGame(World *GameWorld)
-{
-	if (GameWorld == NULL)
-	{
-		return MISSING_DATA;
-	}
-
-	if (GameWorld->GamePaused == 0)
-	{
-		return EXECUTION_UNNECESSARY;
-	}
-
-
-	GameWorld->GamePaused = 0;
-	ShowHUD(&GameWorld->ObjectList);
-	RestoreInputLevel(1);
-
-	if (Networking.connectMode == OFFLINE)
-	{
-		SetTickNumber(prevTickVal);
-	}
-	
-	return LEMON_SUCCESS;
 }
 
 

@@ -1594,7 +1594,7 @@ bool InflictDamage(int damage, Object *target, World *GameWorld)
 
 	if (ifParryingThenHitParry(target, GameWorld))
 	{
-		Event_Freeze(0.3, GameWorld);
+		Event_Freeze(0.25, GameWorld);
 		
 		// apply boost
 		return true;

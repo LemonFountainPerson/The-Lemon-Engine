@@ -2,8 +2,6 @@
 
 RenderFrame ScreenData = {0};
 
-float deltaTime = 0.0;
-
 
 GameFlag GameFlags[GAME_FLAG_COUNT] = {0};
 
@@ -22,9 +20,9 @@ TextConfig TextSettings = {0};
 
 DebugConfig DebugSettings = {0};
 
-
-Uint64 TickNum = 0;		// Tick 0 never gets executed as it immediately incremented to 1 on the first executed GameTick
-
+static float deltaTime = 0.0;
+static Uint64 TickNum = 0;		
+static Uint64 EngineStartTime = 0;
 
 
 // Lemon Engine main
@@ -174,6 +172,9 @@ int StartUpLemonEngine(void)
     ClearInput();
 
     srand(time(NULL));
+
+    EngineStartTime = SDL_GetTicks();
+    SetTickNumber(0);
 	
     SetWindowIcon("MissingIcon");							// Initial window icon
 
@@ -293,7 +294,6 @@ World* InitialiseWorld(void)
 		return NULL;
 	}
 
-
 	// Game world creation
 	memset(GameWorld, 0, sizeof(World));
 	ResetCamera(&GameWorld->MainCamera);
@@ -401,15 +401,15 @@ int GameFrame(World *GameWorld)
 		return ACTION_DISABLED;
 	}
 
-	updateObjectsFrame(GameWorld);
+	UpdateObjectsFrame(GameWorld);
 
-	updateObjectDisplays(GameWorld);
+	UpdateObjectDisplays(GameWorld, deltaTime);
 
 	#ifdef LEMON_USE_CUSTOM_CALLBACKS
 	Update(GameWorld);
 	#endif
 
-	updateNetworking(GameWorld);
+	UpdateNetworking(GameWorld, deltaTime);
 
 	return LEMON_SUCCESS;
 }
@@ -423,17 +423,9 @@ void RenderEngine(Camera renderCamera, World *GameWorld, SDL_Renderer *Screen)
 		renderCamera.CameraY = renderCamera.prevCameraY + ((renderCamera.CameraY - renderCamera.prevCameraY) * RenderSettings.timeSlice);
 	}
 
-	renderCamera.zoomedWidth = renderCamera.width / renderCamera.zoomX;
-	renderCamera.zoomedHeight = renderCamera.height / renderCamera.zoomY;
-	renderCamera.CameraX += (float)((renderCamera.width - renderCamera.zoomedWidth) / 2);
-	renderCamera.CameraY += (float)((renderCamera.zoomedHeight - renderCamera.height) / 2);
-	
-
-	SDL_SetRenderScale(Screen, renderCamera.zoomX, renderCamera.zoomY);
 	SDL_SetRenderLogicalPresentation(Screen, renderCamera.width, renderCamera.height, SDL_LOGICAL_PRESENTATION_STRETCH);
 
 	renderBackGroundSprite(renderCamera, &GameWorld->WorldBackground, Screen);
-
 
 	drawObjects(renderCamera, GameWorld, Screen);
 
@@ -640,6 +632,16 @@ void SetTickNumber(Uint64 input)
 	return;
 }
 
+Uint64 GetTimeMS(void)
+{
+	return SDL_GetTicks() - EngineStartTime;
+}
+
+float DeltaTime(void)
+{
+	return deltaTime;
+}
+
 int FPSCounter(World *GameWorld)
 {
 	static Text *textRef = NULL;
@@ -842,7 +844,7 @@ void putConsoleTS(const char input[], ...)
 	char consoleString[MESSAGE_LENGTH] = {0};
 	char buffer[MESSAGE_LENGTH] = {0};
 
-	snprintf(buffer, MESSAGE_LENGTH, "[Tick: %llu] %s", (long long unsigned int)TickNum, input);
+	snprintf(buffer, MESSAGE_LENGTH, "[Tick: %llu] %s", (long long unsigned int)TickNumber(), input);
 
 	va_list argptr;
     va_start(argptr, input);
@@ -1181,8 +1183,6 @@ int ResetCamera(Camera *inputCam)
 
 	inputCam->zoomX = 1.0;
 	inputCam->zoomY = 1.0;
-	inputCam->zoomedWidth = ScreenData.screenWidth;
-	inputCam->zoomedHeight = ScreenData.screenHeight;
 	inputCam->width = ScreenData.screenWidth;
 	inputCam->height = ScreenData.screenHeight;
 
@@ -1199,8 +1199,8 @@ int SetCameraToHUD(Camera *inputCam)
 	ResetCamera(inputCam);
 	inputCam->width = ScreenData.HUDWidth;
 	inputCam->height = ScreenData.HUDHeight;
-	inputCam->zoomedWidth = ScreenData.HUDWidth;
-	inputCam->zoomedHeight = ScreenData.HUDHeight;
+	// inputCam->zoomedWidth = ScreenData.HUDWidth;
+	// inputCam->zoomedHeight = ScreenData.HUDHeight;
 
 	return LEMON_SUCCESS;
 }

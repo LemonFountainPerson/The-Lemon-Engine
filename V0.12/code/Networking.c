@@ -13,7 +13,7 @@ void InitialiseNetworkData(void)
 	Networking.clientID = NO_CLIENT_ID;
 
 	Networking.timeElapsed = 0.0;
-	NewConsoleVariable("net_updaterate", "time between updates", CONVAR_FLOAT, "0.05", 0);
+	NewConsoleVariable("net_updaterate", "time between updates", CONVAR_FLOAT, "0.033", 0);
 	NewConsoleVariable("net_connectiontimeout", "max time allowed before a connection is considered lost", CONVAR_FLOAT, "16.0", 0);
 	NewConsoleVariable("net_password", "password required to join server", CONVAR_STRING, "", CONFLAG_PROTECTED);
 
@@ -35,7 +35,6 @@ void InitialiseNetworkData(void)
 
 	Networking.myClient = NULL;
 
-	memset(Networking.clientUsernames, 0, MAX_CLIENTS * MAX_LEN);
 	strcpy(Networking.serverUsername, "Unnamed");
 	
 	memset(&Networking.NetworkEvents, 0, sizeof(GameEventManager));
@@ -98,9 +97,6 @@ bool openServer(const char ip[], Uint16 portNumber, World *GameWorld)
 	Networking.serverPort = portNumber;
 	Networking.timeElapsed = 0.0;
 
-	Networking.privateKey = 0; // rand64();
-	Networking.publicKey = rand64();
-
 	SetConVarNamed("net_password", "");
 	SetConVarNamed("cheats", "false");
 
@@ -126,18 +122,6 @@ void closeServer(void)
 		}
 	}
 
-	if (Networking.serverAddress != NULL)
-	{
-		NET_UnrefAddress(Networking.serverAddress);
-		Networking.serverAddress = NULL;
-	}
-
-	if (Networking.Server != NULL)
-	{
-		NET_DestroyServer(Networking.Server);
-		Networking.Server = NULL;
-	}
-
 	if (Networking.streamedData != NULL)
 	{
 		free(Networking.streamedData);
@@ -150,6 +134,18 @@ void closeServer(void)
 	}
 
 	Networking.clientCount = 0;
+
+	if (Networking.serverAddress != NULL)
+	{
+		NET_UnrefAddress(Networking.serverAddress);
+		Networking.serverAddress = NULL;
+	}
+
+	if (Networking.Server != NULL)
+	{
+		NET_DestroyServer(Networking.Server);
+		Networking.Server = NULL;
+	}
 
 	CleanUpUnownedTrackedObjects();
 	resetTrackedObjects();
@@ -278,6 +274,7 @@ void ClearClientSlot(int index)
 		slot->socket = NULL;
 	}
 
+	slot->username[0] = '\0';
 	slot->State = CLIENT_STATE_DISCONNECTED;
 	slot->Timer = 0.0;
 	ClearPacketBuffer(&slot->packetBuffer);
@@ -432,8 +429,6 @@ void removeClient(int index, const char reason[])
 		putConsole("%s left the game", name);
 	}
 
-	memset(Networking.clientUsernames[index], 0, MAX_LEN);
-
 	return;
 }
 
@@ -469,7 +464,7 @@ const char* getUsername(int clientID)
 		return NULL;
 	}
 
-	return Networking.clientUsernames[clientID];
+	return Networking.Clients[clientID].username;
 }
 
 const char* getMyUsername(void)
@@ -481,7 +476,7 @@ void setUsernameLocally(int clientID, const char username[])
 {
 	if (clientID >= 0)
 	{
-		LemonStrncpy(Networking.clientUsernames[clientID], username, MAX_LEN);
+		LemonStrncpy(Networking.Clients[clientID].username, username, MAX_LEN);
 	}
 	else
 	{
@@ -537,7 +532,7 @@ void KickClient(const char username[])
 
 	for (int i = 0; i < MAX_CLIENTS; i++)
 	{
-		if (Networking.Clients[i].socket != NULL && strcmp(Networking.clientUsernames[i], username) == 0)
+		if (Networking.Clients[i].socket != NULL && strcmp(Networking.Clients[i].username, username) == 0)
 		{
 			KickClientID(i);
 
@@ -843,7 +838,7 @@ int CompressedDataSize(void *input)
 }
 
 
-void updateNetworking(World *GameWorld)
+void UpdateNetworking(World *GameWorld, float deltaTime)
 {
 	if (!LEMON_NETWORKING_ENABLED || Networking.connectMode == OFFLINE)
 	{
@@ -854,7 +849,7 @@ void updateNetworking(World *GameWorld)
 
 	if (Networking.connectionStatus == CONNECT_STATE_RESOLVING_ADDRESS)
 	{
-		attemptResolveAddress();
+		attemptResolveAddress(deltaTime);
 	}
 	
 	if (Networking.connectionStatus == CONNECT_STATE_CREATING_SOCKET)
@@ -865,7 +860,7 @@ void updateNetworking(World *GameWorld)
 		}
 		else if (Networking.connectMode == CLIENT)
 		{
-			attemptClientConnect(GameWorld);	
+			attemptClientConnect(GameWorld, deltaTime);	
 		}
 	}
 
@@ -898,7 +893,7 @@ void updateNetworking(World *GameWorld)
 }
 
 
-void attemptResolveAddress(void)
+void attemptResolveAddress(float deltaTime)
 {
 	NET_Status status = NET_GetAddressStatus(Networking.serverAddress);
 
@@ -953,7 +948,7 @@ void attemptServerHost(World *GameWorld)
 	return;
 }
 
-void attemptClientConnect(World *GameWorld)
+void attemptClientConnect(World *GameWorld, float deltaTime)
 {
 	ClientSlot *mySlot = &Networking.Clients[0];
 
@@ -1117,36 +1112,38 @@ void handlePendingClient(int clientID, World *GameWorld)
 	return;
 }
 
-// incredibly basic encryption... DO NOT USE
+
 void encrypt(char *input, int bytes)
 {
-	Uint64 privateKey = Networking.privateKey;
-	Uint64 publicKey = Networking.publicKey;
+	// Uint64 privateKey = Networking.privateKey;
+	// Uint64 publicKey = Networking.publicKey;
 
-	for (int i = 0; i < bytes; i++)
-	{
-		input[i] += privateKey;
-		privateKey += privateKey * publicKey;
-		publicKey++;
-	}
+	// for (int i = 0; i < bytes; i++)
+	// {
+	// 	input[i] += privateKey;
+	// 	privateKey += privateKey * publicKey;
+	// 	publicKey++;
+	// }
 
 	return;
-}
+} 
 
 void decrypt(char *input, int bytes)
 {
-	Uint64 privateKey = Networking.privateKey;
-	Uint64 publicKey = Networking.publicKey;
+	// Uint64 privateKey = Networking.privateKey;
+	// Uint64 publicKey = Networking.publicKey;
 
-	for (int i = 0; i < bytes; i++)
-	{
-		input[i] -= privateKey;
-		privateKey += privateKey * publicKey;
-		publicKey++;
-	}
+	// for (int i = 0; i < bytes; i++)
+	// {
+	// 	input[i] -= privateKey;
+	// 	privateKey += privateKey * publicKey;
+	// 	publicKey++;
+	// }
 
 	return;
 }
+
+
 
 void processClientEntrancePacket(NetworkPacket *packet, int clientID, World *GameWorld)
 {
@@ -1218,7 +1215,7 @@ void sendAllJoinedClients(NET_StreamSocket *socket)
 		if (Clients[i].State == CLIENT_STATE_JOINED && Clients[i].socket != socket)
 		{
 			packet.data.clientInfo.clientID = i;
-			strcpy(packet.data.clientInfo.clientUsername, Networking.clientUsernames[i]);
+			strcpy(packet.data.clientInfo.clientUsername, Networking.Clients[i].username);
 			WritePacketToSocket(socket, &packet);
 		}
 	}
@@ -1723,7 +1720,7 @@ void SendClientSetUpPacket(int client)
 
 	const char *password = GetConVarAsString("net_password");
 	packet.data.setup.passwordRequired = (password[0] != '\0');
-	packet.data.setup.publicKey = Networking.publicKey;
+	// packet.data.setup.publicKey = Networking.publicKey;
 	
 	WritePacketToSocket(socket, &packet);
 
@@ -1756,7 +1753,7 @@ bool processSetupPacket(NetworkPacket *packet, World *GameWorld)
 		return true;
 	}
 
-	putConsole("Have public: %llu  private: %llu", Networking.publicKey, Networking.privateKey);
+	// putConsole("Have public: %llu  private: %llu", Networking.publicKey, Networking.privateKey);
 
 
 	// tell server your username (and give password if necessary)
@@ -1801,7 +1798,7 @@ void processSettingsPacket(NetworkPacket *packet)
 	Networking.clientID = setup->assignedClientID;
 	setUsernameLocally(Networking.clientID, Networking.serverUsername);
 
-	Networking.publicKey = setup->publicKey;
+	// Networking.publicKey = setup->publicKey;
 
 	return;
 }
@@ -2536,7 +2533,7 @@ void sendTrackedObjectPacket(int index, int clientID, NET_StreamSocket *socket)
 	
 
 	int broadcastTick = (index % TRACKED_OBJECT_RATE);
-	int currentTiming = Networking.NetworkTick % TRACKED_OBJECT_RATE;	// reduce bandwidth by not always sending Object and display updates
+	int currentTiming = Networking.NetworkTick % TRACKED_OBJECT_RATE;	// reduce bandwidth by sending display updates every other network update
 
 	Object *object = GetObject(Tracked->object);
 

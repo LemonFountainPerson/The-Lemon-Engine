@@ -22,8 +22,6 @@ void InitialiseConsole(void)
     DebugSettings.consoleXPos = -(consoleWidth / 2.0);
 	DebugSettings.consoleYPos = -(consoleHeight / 2.0);
 
-	AddCustomBinding('P', "say \"You pressed P!\"", &DebugSettings.bindings);
-
     return;
 }
 
@@ -169,6 +167,8 @@ FuncResult ConsoleInputEntered(TypedInput *input, World *GameWorld)
 			AddMessageToLog(input->string, LOCAL_CLIENT_ID, &DebugSettings.userInputHistory);
 		}
 		DebugSettings.userInputHistory.select = -1;
+
+		putConsole("> %s", input->string);
 			
 		consoleInput(input->string, GameWorld);
 		
@@ -451,7 +451,7 @@ ConsoleVariable* getUnusedConVar(int hashIndex, const char *newName)
 	return NULL;
 }
 
-
+// console variables cannot be removed once added, but may be added at any time
 ConsoleVariable* NewConsoleVariable(const char name[], const char helpString[], ConsoleVariableType valueType, const char value[], ConsoleFlag flags)
 {
 	if (name == NULL || name[0] == '\0')
@@ -681,8 +681,6 @@ void consoleInput(const char inputSource[], World *GameWorld)
 	{
 		return;
 	}
-
-	putConsole("> %s", inputSource);
 
 	char command[TYPED_INPUT_MAX_LEN] = {0};
 	int inputIndex = -1;
@@ -1493,9 +1491,9 @@ FuncResult ConsoleCommand_List(LemonFile *input, World *GameWorld)
 
 		for (int i = 0; i < MAX_CLIENTS; i++)
 		{
-			if (Networking.clientUsernames[i][0] != '\0')
+			if (Networking.Clients[i].username[0] != '\0')
 			{
-				putConsole("%d: %s", i, Networking.clientUsernames[i]);
+				putConsole("%d: %s", i, Networking.Clients[i].username);
 			}
 		}
 	}
@@ -1763,23 +1761,7 @@ FuncResult ConsoleCommand_SetCamZoom(LemonFile *input, World *GameWorld)
 	float zoomX = getNextArgFloat(input);
 	float zoomY = getNextArgFloat(input);
 
-	if (zoomX < 0.001)
-	{
-		GameWorld->MainCamera.zoomX = 1.0;
-	}
-	else
-	{
-		GameWorld->MainCamera.zoomX = zoomX;
-	}
-
-	if (zoomY < 0.001)
-	{
-		GameWorld->MainCamera.zoomY = 1.0;	
-	}
-	else
-	{
-		GameWorld->MainCamera.zoomY = zoomY;
-	}
+	SetCameraZoom(&GameWorld->MainCamera, zoomX, zoomY);
 
 	return LEMON_SUCCESS;
 }
@@ -2010,7 +1992,20 @@ FuncResult ConsoleCommand_DecodeFile(LemonFile *input, World *GameWorld)
 
 FuncResult ConsoleCommand_Bind(LemonFile *input, World *GameWorld)
 {
-	LemonKey key = getNextArgInt(input);
+	LemonKey key;
+
+	if (hasNextArgNumber(input))
+	{
+		key = getNextArgInt(input);
+	}
+	else
+	{
+		char keyName[MAX_LEN] = {0};
+		getNextArg(input, keyName, MAX_LEN);
+
+		key = (LemonKey)keyName[0];
+	}
+	
 	char command[MESSAGE_LENGTH] = {0};
 
 	getNextArgCommand(input, command, MESSAGE_LENGTH);

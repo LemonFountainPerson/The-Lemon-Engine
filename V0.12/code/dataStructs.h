@@ -1222,8 +1222,6 @@ typedef struct Camera
 	float zoomY;
 	int width;
 	int height;
-	int zoomedWidth;
-	int zoomedHeight;
 
 	float CameraXBuffer;
 	float CameraYBuffer;
@@ -1709,10 +1707,12 @@ typedef struct PacketBuffer
 
 typedef struct ClientSlot
 {
+	char username[MAX_LEN];
 	NET_StreamSocket *socket;
 	PacketBuffer packetBuffer;
 	ClientState State;
 	float Timer;
+
 	Position2D CamPos;
 	Position2D prevCamPos;
 } ClientSlot;
@@ -1737,7 +1737,6 @@ typedef struct NetworkData
 	Uint16 serverPort;
 	NET_Address *serverAddress;
 	ClientID clientID;
-	char clientUsernames[MAX_CLIENTS][MAX_LEN];
 	char serverUsername[MAX_LEN];
 	
 	GameEventManager NetworkEvents;
@@ -1755,8 +1754,6 @@ typedef struct NetworkData
 	NET_Address *blockedIPs[MAX_BLOCKED_CLIENTS];
 	int blockedIndex;
 	char serverPassword[MAX_LEN];
-	Uint64 privateKey;
-	Uint64 publicKey;
 	
 	// data if app is client
 	NET_StreamSocket *myClient;
@@ -2004,13 +2001,18 @@ typedef struct InputManagerData
 	int InputLevel;
 } InputManagerData;
 
+typedef struct EngineClock
+{
+	Uint64 TickNumber;
+	Uint64 EngineStartTime;
+	float deltaTime;
+} EngineClock;
+
 #endif
 
 
 //Global variables/data
 EXPORT extern RenderFrame ScreenData;
-
-EXPORT extern float deltaTime;
 
 EXPORT extern GameFlag GameFlags[GAME_FLAG_COUNT];
 

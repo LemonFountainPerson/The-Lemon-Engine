@@ -929,6 +929,15 @@ int loadSaveData(const char *fileName, World *GameWorld)
 			ConsumeStatementUntil(&file, '{');
 			copyFileData(&RenderSettings, sizeof(RenderConfig), &file);
 			ConsumeStatementUntil(&file, '}');
+
+			if (RenderSettings.RenderDelta > NS_PER_SECOND)	// most likely garbage data
+			{
+				InitialiseRenderSettings();
+
+				putConsoleError("Save data contains corrupted data!");
+				closeFile(&file);
+				return LEMON_ERROR;
+			}
 		}
 		else if (!strcmp(readPhrase, "GameFlags") && NextArgStartsWith(&file, '{'))
 		{
@@ -2593,14 +2602,19 @@ bool getNextArgGameEvent(LemonFile *file, GameEvent *newEvent)
 	}
 
 	bool triggerOnce = true;
-	getNextArg(file, buffer, MAX_LEN);
 
-	while (!EndOfFile(file) && buffer[0] != '}')
+	while (!EndOfFile(file) && !NextArgStartsWith(file, '}'))
 	{
 		char type[MAX_LEN] = {0};
-		strcpy(type, buffer);
+		getNextArg(file, type, MAX_LEN);
 		StringToLower(type, MAX_LEN);
 		RemoveChar(type, ':', MAX_LEN);
+
+		if (StringEquals(type, "callerobject"))
+		{
+			addGameEventObject(newEvent, "Caller", NULL);
+			continue;
+		}
 
 		char name[EVENT_ARG_NAME_MAX_LEN] = {0};
 		getNextArg(file, name, EVENT_ARG_NAME_MAX_LEN);
@@ -2685,10 +2699,9 @@ bool getNextArgGameEvent(LemonFile *file, GameEvent *newEvent)
 				}
 			}
 		}
-		
-
-		getNextArg(file, buffer, MAX_LEN);
 	}
+
+	ConsumeStatementUntil(file, '}');
 
 	return triggerOnce;
 }

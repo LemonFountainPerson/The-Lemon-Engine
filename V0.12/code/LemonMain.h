@@ -29,6 +29,10 @@ EXPORT Uint64 TickNumber(void);
 
 EXPORT void SetTickNumber(Uint64 input);
 
+EXPORT Uint64 GetTimeMS(void);
+
+EXPORT float DeltaTime(void);
+
 EXPORT int FPSCounter(World *GameWorld);
 
 

@@ -1740,7 +1740,7 @@ int ObjectBehaviour(World *GameWorld, Object *inputObject)
 }
 
 
-int updateObjectDisplays(World *GameWorld)
+int UpdateObjectDisplays(World *GameWorld, float deltaTime)
 {
 	Object *currentObject = GameWorld->ObjectList.firstObject;
 
@@ -1770,7 +1770,7 @@ int UpdateObjectDisplay(Object *inputObject, float deltaTime, World *GameWorld)
 	{
 		while (i < currentAnim->eventCount)
 		{
-			addGameEventObject(&currentAnim->animationEvents[i].event, "Caller", inputObject);
+			setGameEventObject(&currentAnim->animationEvents[i].event, "Caller", inputObject);
 			i++;
 		}
 	}
@@ -1783,7 +1783,7 @@ int UpdateObjectDisplay(Object *inputObject, float deltaTime, World *GameWorld)
 	{
 		while (i < currentAnim->eventCount)
 		{
-			removeGameEventArg(&currentAnim->animationEvents[i].event, "Caller");
+			setGameEventObject(&currentAnim->animationEvents[i].event, "Caller", NULL);
 			i++;
 		}
 	}
@@ -2093,7 +2093,6 @@ int ResolvePhysicsObjects(World *GameWorld)
 
 	ComponentList *PhysData = &GameWorld->ObjectList.objectComponents.PhysicsComponent;
 	int *boxIndices = PhysData->denseID;
-	// PhysicsBox *boxList = GameWorld->ObjectList.PhysicsBoxes;
 
 	PhysicsBox *box;
 
@@ -2118,7 +2117,7 @@ int ResolvePhysicsObjects(World *GameWorld)
 	return LEMON_SUCCESS;
 }
 
-FuncResult updateObjectsFrame(World *GameWorld)  
+FuncResult UpdateObjectsFrame(World *GameWorld)  
 {
 	if (GameWorld == NULL || GameWorld->ObjectList.FrameUpdates == NULL)
 	{

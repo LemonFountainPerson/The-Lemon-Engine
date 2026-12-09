@@ -1,5 +1,10 @@
 EXPORT int StartGame(World *GameWorld);
 
+int PauseGame(World *GameWorld);
+
+int ResumeGame(World *GameWorld);
+
+
 
 int HandleGameEvents(World *GameWorld, RenderFrame *ScreenData);
 
@@ -71,8 +76,6 @@ int applyDisableFullscreen(RenderFrame *ScreenData, Camera *inputCamera, World *
 int validateScreenDimensions(RenderFrame *ScreenData);
 
 
-void removeGameEventArg(GameEvent *input, const char name[]);
-
 void addGameEventInt(GameEvent *input, const char name[], int val);
 
 int getGameEventInt(GameEvent *input, const char name[]);
@@ -97,6 +100,8 @@ void addGameEventObject(GameEvent *input, const char name[], Object *obj);
 
 Object* getGameEventObject(GameEvent *input, const char name[]);
 
+void setGameEventObject(GameEvent *input, const char name[], Object *inputObject);
+
 void addGameEventPosition(GameEvent *input, const char name[], const Position2D pos);
 
 Position2D getGameEventPosition(GameEvent *input, const char name[]);
@@ -109,11 +114,6 @@ bool hasGameEventArg(GameEvent *input, const char name[]);
 
 int CountGameEventArgs(GameEvent *input);
 
-
-
-int PauseGame(World *GameWorld);
-
-int ResumeGame(World *GameWorld);
 
 
 int InitialiseLevelFlag(Object *inputObject, ObjectManager *ObjectList);

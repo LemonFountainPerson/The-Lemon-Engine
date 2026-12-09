@@ -52,8 +52,6 @@ int initialiseCutscene(const char name[], World *GameWorld)
 	else if (StringEquals(name, "TEST_SCENE_2"))
 	{
 		prepareCutsceneEnvironment(GameWorld);
-	
-		GameFlags[0].value++;
 
 		SayText("A small tomato is really just a cherry.", NO_PORTRAIT, BASIC_TEXT, GameWorld);
 	}
@@ -585,14 +583,12 @@ FuncResult RunSceneAction(World *GameWorld)
 
 	case SCENE_SET_CAMERA_ZOOM:
 		{
-			GameWorld->MainCamera.zoomX = data->movement.x;
-			GameWorld->MainCamera.zoomY = data->movement.y;
+			SetCameraZoom(&GameWorld->MainCamera, data->movement.x, data->movement.y);
 		} break;
 
 	case SCENE_CHANGE_CAMERA_ZOOM:
 		{
-			GameWorld->MainCamera.zoomX += data->movement.x;
-			GameWorld->MainCamera.zoomY += data->movement.y;
+			ChangeCameraZoom(&GameWorld->MainCamera, data->movement.x, data->movement.y);
 		} break;
 
 	case SCENE_CHANGE_CAMERA_ZOOM_TO:

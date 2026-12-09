@@ -65,9 +65,9 @@ int DecompressData(void *compressed, int compressedMaxSize, void *dest, int dest
 int CompressedDataSize(void *input);
 
 
-void updateNetworking(World *GameWorld);
+void UpdateNetworking(World *GameWorld, float deltaTime);
 
-void attemptResolveAddress(void);
+void attemptResolveAddress(float deltaTime);
 
 void attemptServerHost(World *GameWorld);
 
@@ -78,7 +78,7 @@ bool receiveClientData(int index, World *GameWorld);
 void acceptClients(World *GameWorld);
 
 
-void attemptClientConnect(World *GameWorld);
+void attemptClientConnect(World *GameWorld, float deltaTime);
 
 void sendServerPassword(const char password[]);
 

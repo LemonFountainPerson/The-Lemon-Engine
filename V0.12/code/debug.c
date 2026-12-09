@@ -23,12 +23,10 @@ void drawHitboxes(Camera inputCamera, World *GameWorld, SDL_Renderer *Screen)
 	{
 		if (getDisplayLayer(currentObject) == HUD)
 		{
-			SDL_SetRenderScale(Screen, 1.0, 1.0);
 			SDL_SetRenderLogicalPresentation(Screen, hudCamera.width, hudCamera.height, SDL_LOGICAL_PRESENTATION_STRETCH);
 
 			renderHitbox(hudCamera, getBox(currentObject), Screen);
 
-			SDL_SetRenderScale(Screen, inputCamera.zoomX, inputCamera.zoomY);
 			SDL_SetRenderLogicalPresentation(Screen, inputCamera.width, inputCamera.height, SDL_LOGICAL_PRESENTATION_STRETCH);
 		}
 		else
@@ -274,7 +272,6 @@ void DisplayDebugInfo(Camera renderCamera, World *GameWorld, SDL_Renderer *Scree
 					objCount--;
 				}
 
-				SDL_SetRenderScale(Screen, 1.0, 1.0);
     			SDL_SetRenderLogicalPresentation(Screen, ScreenData.screenWidth, ScreenData.screenHeight, SDL_LOGICAL_PRESENTATION_STRETCH);
 			
 			} break;
@@ -294,7 +291,6 @@ void DisplayDebugInfo(Camera renderCamera, World *GameWorld, SDL_Renderer *Scree
 					objCount--;
 				}
 
-				SDL_SetRenderScale(Screen, 1.0, 1.0);
     			SDL_SetRenderLogicalPresentation(Screen, ScreenData.screenWidth, ScreenData.screenHeight, SDL_LOGICAL_PRESENTATION_STRETCH);
 			
 			} break;
@@ -323,20 +319,17 @@ void DisplayDebugInfo(Camera renderCamera, World *GameWorld, SDL_Renderer *Scree
 			{
 				Camera hudCam = {0};
 				SetCameraToHUD(&hudCam);
-				SDL_SetRenderScale(Screen, 1.0, 1.0);
     			SDL_SetRenderLogicalPresentation(Screen, hudCam.width, hudCam.height, SDL_LOGICAL_PRESENTATION_STRETCH);
 
 				renderHitbox(hudCam, getBox(currentObject), Screen);
 			}
 			else
 			{
-				SDL_SetRenderScale(Screen, renderCamera.zoomX, renderCamera.zoomY);
     			SDL_SetRenderLogicalPresentation(Screen, renderCamera.width, renderCamera.height, SDL_LOGICAL_PRESENTATION_STRETCH);
 
 				renderHitbox(renderCamera, getBox(currentObject), ScreenData.Renderer);
 			}
 
-			SDL_SetRenderScale(Screen, 1.0, 1.0);
     		SDL_SetRenderLogicalPresentation(Screen, ScreenData.screenWidth, ScreenData.screenHeight, SDL_LOGICAL_PRESENTATION_STRETCH);
 			
 			DisplayObjectDebugInfo(currentObject, objCount, true, renderCamera, GameWorld);

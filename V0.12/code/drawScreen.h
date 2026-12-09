@@ -11,6 +11,12 @@ int CameraControl(World *GameWorld, Camera *inputCamera);
 
 int restrictCameraToBounds(Camera *inputCamera);
 
+void SetCameraSize(Camera *input, int width, int height);
+
+void SetCameraZoom(Camera *input, float zoomX, float zoomY);
+
+void ChangeCameraZoom(Camera *input, float zoomX, float zoomY);
+
 void enableMenuCamera(Camera *input, float xPos, float yPos);
 
 void disableMenuCamera(Camera *input, CameraState camMode);
