@@ -15,7 +15,7 @@ to modify how the renderer scales the Sprites, etc.
 LogicRelay: "TestRelayName" (Object.Exists("Ceiling")) and ((Object.Health("Ceiling") < 1) or (GameFlag("Earthquake") > 0))
 { 
    GameEventTrigger: "Delete Object"   { String "name" = "Ceiling", triggerOnce = true }  
-   -                "Play Sound"      { String "path" = "Crash.mp3", float "volume" = 1.0 }
+   ->                "Play Sound"      { String "path" = "Crash.mp3", float "volume" = 1.0 }
 }
 ```
 This example demonstrates a LogicRelay that triggers when an Object named 'Ceiling' has its health below 1 or the GameFlag 'BuildingDamage' is 1, as long as it exists. 
@@ -29,8 +29,8 @@ Conditional load statements now use the keyword "If"/"LoadIf" instead of "If"/"I
 ```
 GameEventTrigger: 2000, 0, 64, 64, 
    "Console Command"     { String command = "say This_Is_The_First_Command!" }
-   -    "Console Command"    { String command = "say This_Is_The_Second_Command!" }
-   -    "Console Command"    { String command = "say This_Is_The_third_Command!" }
+   ->    "Console Command"    { String command = "say This_Is_The_Second_Command!" }
+   ->    "Console Command"    { String command = "say This_Is_The_third_Command!" }
 ```
 
 - All Client's Cameras are now tracked when connected to a Server.
@@ -45,7 +45,16 @@ collision box. To use this, call "addObjectHealthWithHitbox()".
 - Added the ObjectReference data structure; it is used to store a referenced to a specific instance of an Object and can be used with associated functions to
 safely retreive, compare and delete Objects. 
 
-- Added Animation Events; GameEvents that can be triggered by animations, which can be added via the LemonScript animation files.
+- Added Animation Events; GameEvents that can be triggered by animations, which can be added via the LemonScript animation files. To add a reference to the Object
+which called the event, add "CallerObject" as an argument to the GameEvent. For Example:
+```
+NewAnimation: Run 30
+AddFrame:   StickMan_Run1 
+AddFrame:   StickMan_Run2
+AddFrame:   StickMan_Run3  # spawns a particle on 'CallerObject' with an offset of (0, -20.0)
+AddFrame:   StickMan_Run4 { GameEvent: "Add Particle" { int "animation" = 1, position "pos" = (0.0, -20.0), CallerObject }  } 
+# etc...
+```
 
 - Added a standardised way of disabling/enabling Input detection, using EnableInput(), DisableInput(), and RestoreInputLevel(). Any time the input level 
 is set higher than some code block expects, all input is read as blank. In order to read inputs at level 1 for example, EnableInput(1) is called before checking, 
@@ -66,6 +75,12 @@ fed in this same format.
 - Added Position2D, Rectangle2D, and ObjectReference data types as possible arguments for GameEvents, with ObjectReferences that reference TrackedObjects being 
 transmitted safely across the network in a way the receiver can understand.
 
+- Added the [TextSystem](Docs/Data_TextSystem.md) data structure to replace the TextList and FontList and to enforce font association.
+
+- Added the debug.c file to hold code for debug text, hitboxes and other elements.
+
+- The default behaviour of the Pause menu now includes functionality for Disconnecting from a Server if connected to one, and closing a Server if hosting one.
+
 
 ## Structure Changes
 
@@ -80,7 +95,7 @@ instead they accept the entire path from the 'LemonData/Sprites/' folder.
 define individual values with keywords, following the syntax of the PlaySound instruction.
 For Example
 ```
-AddFrame:   StickMan_Parry   { XOffset: 15.5, rotation: 45.0, GameEvent: "Console Command" { String command = "say #"Triggered from animation!#"" } }
+AddFrame:   StickMan_Parry   { XOffset: 15.5, rotation: 45.0, GameEvent: "Console Command" { String command = "say \"Triggered from animation!\"" } }
 
 ```
 applies an XOffset and a rotation offset, but no YOffset on this frame. It also schedules a GameEvent to execute when this frame appears.
@@ -98,10 +113,13 @@ applies an XOffset and a rotation offset, but no YOffset on this frame. It also 
 - CONFLAG_PROTECTED no longer has any effect on whether a command/variable gets transmitted over the network. If the command/variable should not be transmitted, 
 do not add the CONFLAG_SERVER_SIDE flag.
 
-- The Buttons array MouseInput struct and GamePadInput struct are now all contained within the new InputManager.
+- The Buttons array, MouseInput struct and GamePadInput struct are now all contained within the new InputManager.
 
 - The [Developer Console](Docs/Doc_DeveloperConsole.md) now uses the same interface as file-reading instead of its own text parser. This simplifies the code greatly
 and makes commands use the same scripting syntax as LemonScript.
+
+- Animation function calls (such as [PlayAnimation()](Docs/Func_PlayAnimation.md)) now only require the name/index and the [DisplayData](Docs/Data_DisplayData.md).
+The loop count can be modified seperately with the [SetAnimationLoopCount()](Docs_Func_SetAnimationLoopCount.md) function.
 
 
 ## Bug fixes/Improvements
@@ -146,6 +164,11 @@ would've had to have done manually.)
 - Any audio loaded on the Async Audio Loader will now also be cached, via a mutex lock. Previously these sounds were never cached due to an oversight.
 
 - Files now remove all comments as they are opened, meaning all LemonScript parsing no longer needs to check for them.
+
+- Rendering now changes the size of the provided [Camera](Docs/Data_Camera.md) instead of using the 'SDL_SetRenderScale()' function to modify screen coordinates.
+The main benefit of this is that Camera positioning trickery is no longer required to acheive the zooming affect, fixing many bugs and simplifying the code. (i.e: The Camera
+no longer requires a correction to be applied before it can be used for rendering.)
+As a consequence of this change, modifying the zoom or Camera viewport size requires calling the [SetCameraZoom()](Docs/Func_SetCameraZoom.md) and [SetCameraSize()](Docs/Func_SetCameraSize.md) functions respectively.
 
 
 # v0.11
@@ -223,6 +246,7 @@ can be modified by the 'cheats' command.
 12/04/26
 
 *Ticks and Text*
+
 Happy 1 year anniversary!
 
 ## New Features:

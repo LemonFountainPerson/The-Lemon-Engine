@@ -8,8 +8,7 @@ typedef struct soundInstance
 	MIX_Track *audio;
 
 	bool positional;
-	float xPos;
-	float yPos;
+	Position2D position;
 
 	ChannelName channel;
 	char name[MAX_LEN];
@@ -36,9 +35,7 @@ a master volume. The volume output of a sound are these two values multiplied. C
 way to organise sounds and to be able to set volume levels for different categories or types of sound.
 
 Sounds with the 'positional' boolean set to true will adjust the volume in real-time as if it were originating
-from its 'xPos' and 'yPos' position values. This only affects panning and volume and does not simulate 
-spatial audio.
-
+from its position, defined by the 'position' variable. 
 
 ## Version
 Available since V0.04.

@@ -988,6 +988,13 @@ int loadSaveData(const char *fileName, World *GameWorld)
 			getNextArg(&file, readPhrase, MAX_LEN);
 			setMyUsername(readPhrase);
 		}
+		else
+		{
+			putConsoleError("Unrecognised SaveData instruction: %s", readPhrase);
+			closeFile(&file);
+
+			return INVALID_DATA;
+		}
 	}
 
 	closeFile(&file);

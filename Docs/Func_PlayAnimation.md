@@ -2,17 +2,16 @@
 
 ## File Location
 
-Defined in [animations.h](../V0.11/animations.h).
+Defined in [animations.h](../V0.12/animations.h).
 
 ## Syntax
 ```
-int PlayAnimation(const char desiredName[], int loopCount, DisplayData *inputData)
+int PlayAnimation(const char desiredName[], DisplayData *inputData)
 ```
 
 ## Description
 
-This function starts the requested animation, if it exists, on the given [DisplayData](Data_DisplayData.md). The 'loopCount' argument
-decides how many times the animation will repeat (1 = play once, 0 or less = play forever).
+This function starts the requested animation, if it exists, on the given [DisplayData](Data_DisplayData.md). 
 
 In order to play an Animation based on its 'animationID', use [PlayAnimationByIndex()](Func_PlayAnimationByIndex.md).
 
@@ -22,7 +21,6 @@ In order to play an Animation based on its 'animationID', use [PlayAnimationByIn
 |                  Type                          |    Name     |      Description      |
 | ---------------------------------------------- | ----------- | --------------------- |
 | const char[] | **desiredName** | The name of the animation to play. |
-| int | **loopCount** | The number of times to loop the animation. |
 | [DisplayData](Data_DisplayData.md) * | **inputData** | The display data to play the animations on, usually connected to an [Object](Data_Object.md). |
 
 

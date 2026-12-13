@@ -22,7 +22,7 @@ typedef struct Text
 ## Description
 This struct represents a renderable string of text in the GameWorld, and can be created with [AddText()](AddText.md).
 If attached to an Object via [AttachTextToObject()](AttachTextToObject.md), then deleting the Object will delete the Text as well.
-Otherwise, you must call [RemoveText()](RemoveText.md) or [RemoveTextFromList()](RemoveTextFromList.md) to dispose of it.
+Otherwise, you must call [RemoveText()](RemoveText.md) or [RemoveTextFromWorld()](RemoveTextFromWorld.md) to dispose of it.
 
 
 ## Version
