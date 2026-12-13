@@ -1268,8 +1268,8 @@ typedef struct RenderFrame
 	bool Scaled;
 	int HUDWidth;
 	int HUDHeight;
-	float HUDRatioX;
-	float HUDRatioY;
+	float TextXRatio;
+	float TextYRatio;
 
 	int FramesElapsed;
 	Uint64 FrameTimer;

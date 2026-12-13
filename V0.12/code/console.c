@@ -214,8 +214,8 @@ void UpdateConsole(SDL_Window *window, TypedInput *input, World *GameWorld)
 	{
 		AcknowledgeButton(MOUSE_LEFT);
 
-		bool xOverlap = getMouseX() > DebugSettings.consoleXPos && getMouseX() < DebugSettings.consoleXPos + (consoleWidth * ScreenData.HUDRatioX);
-		bool yOverlap = getMouseY() > DebugSettings.consoleYPos && getMouseY() < DebugSettings.consoleYPos + (consoleHeight * ScreenData.HUDRatioY);
+		bool xOverlap = getMouseX() > DebugSettings.consoleXPos && getMouseX() < DebugSettings.consoleXPos + (consoleWidth);// * ScreenData.HUDRatioX);
+		bool yOverlap = getMouseY() > DebugSettings.consoleYPos && getMouseY() < DebugSettings.consoleYPos + (consoleHeight);// * ScreenData.HUDRatioY);
 	
 		if (xOverlap && yOverlap)
 		{
@@ -317,24 +317,29 @@ void UpdateConsole(SDL_Window *window, TypedInput *input, World *GameWorld)
 	return;
 }
 
+//to do: fix rendering at alternate screen sizes
 void renderConsole(World *GameWorld, SDL_Renderer *Screen)
 {
-	float xCorrection = (float)(ScreenData.HUDWidth / 2);
-	float yCorrection = (float)(ScreenData.HUDHeight / 2);
+	float xCorrection = (float)(ScreenData.screenWidth / 2);
+	float yCorrection = (float)(ScreenData.screenHeight / 2);
+	float xRatio = (float)ScreenData.HUDWidth/(float)ScreenData.screenWidth;
+	float yRatio = (float)ScreenData.HUDHeight/(float)ScreenData.screenHeight;
 
 	// update position
 	Text *conInput = &DebugSettings.ConsoleText[0];
 	Text *conHist = &DebugSettings.ConsoleText[1];
-	conHist->xPos = DebugSettings.consoleXPos + insideSpacing;
-    conHist->yPos = DebugSettings.consoleYPos + (consoleHeight * ((float)ScreenData.HUDHeight / (float)ScreenData.screenHeight)) - insideSpacing;
-    conInput->xPos = (DebugSettings.consoleXPos + insideSpacing);
-    conInput->yPos = DebugSettings.consoleYPos;
+	conHist->xPos = (DebugSettings.consoleXPos + insideSpacing) * xRatio;
+    conHist->yPos = (DebugSettings.consoleYPos + consoleHeight - insideSpacing) * yRatio;
+
+    conInput->xPos = (DebugSettings.consoleXPos + insideSpacing) * xRatio;
+    conInput->yPos = (DebugSettings.consoleYPos) * yRatio;
 
 	SDL_FRect box = {0};
 
 	// render input field
-	box.x = (xCorrection + DebugSettings.consoleXPos) * ScreenData.HUDRatioX;
-	box.y = (yCorrection - DebugSettings.consoleYPos) * ScreenData.HUDRatioY;
+	box.x = (xCorrection + DebugSettings.consoleXPos);
+	box.y = (yCorrection - DebugSettings.consoleYPos);
+
 	box.w = consoleWidth;
 	box.h = inputFieldHeight;
 

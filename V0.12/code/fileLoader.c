@@ -660,8 +660,6 @@ int saveSettings(int saveFile, World *GameWorld)
 
 	snprintf(buffer, 200, "Resolution: %d %d\n", ScreenData.screenWidth, ScreenData.screenHeight);
 	fwrite(buffer, sizeof(char), strlen(buffer), fPtr);
-	snprintf(buffer, 200, "HUD: %d %d\n", ScreenData.HUDWidth, ScreenData.HUDHeight);
-	fwrite(buffer, sizeof(char), strlen(buffer), fPtr);
 
 	writeBooleanPhraseToFile(fPtr, "Fullscreen", ScreenData.Fullscreen);
 
@@ -918,11 +916,6 @@ int loadSaveData(const char *fileName, World *GameWorld)
 			int height = getNextArgInt(&file);
 
 			changeScreenSize(width, height, GameWorld);
-		}
-		else if (!strcmp(readPhrase, "HUD:"))
-		{
-			ScreenData.HUDWidth = getNextArgInt(&file);
-			ScreenData.HUDHeight = getNextArgInt(&file);
 		}
 		else if (StringEquals(readPhrase, "RenderSettings:"))
 		{

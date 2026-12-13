@@ -65,7 +65,7 @@ GameEvent* disableFullscreen(World *GameWorld);
 
 int applyScreenSize(int newWidth, int newHeight, RenderFrame *ScreenData, World *GameWorld);
 
-int applyScreenSizeScale(int newWidth, int newHeight, Camera *inputCamera, RenderFrame *ScreenData);
+int applyScreenSizeScale(int newWidth, int newHeight, Camera *inputCamera, RenderFrame *ScreenData, World *GameWorld);
 
 int applyEnableFullscreen(RenderFrame *ScreenData, World *GameWorld);
 

@@ -60,41 +60,6 @@ int ShowHUD(ObjectManager *ObjectList)
 	return LEMON_SUCCESS;
 }
 
-void adjustHUD(int prevScreenWidth, int prevScreenHeight, RenderFrame *ScreenData, World *GameWorld)
-{
-	if (prevScreenWidth == ScreenData->screenWidth && prevScreenHeight == ScreenData->screenHeight)
-	{
-		return;
-	}
-
-	if (prevScreenWidth < 1 || prevScreenHeight < 1 || GameWorld == NULL)
-	{
-		// just in case to avoid division by zero
-		return;
-	}
-
-	ScreenData->HUDRatioX = ((float)ScreenData->screenWidth / (float)ScreenData->HUDWidth);
-	ScreenData->HUDRatioY = ((float)ScreenData->screenHeight / (float)ScreenData->HUDHeight);
-
-	//float differenceValueX = (float)ScreenData->screenWidth / (float)prevScreenWidth;
-	float differenceValueY = (float)ScreenData->screenHeight / (float)prevScreenHeight;
-
-
-	
-	Font *fontList = GameWorld->TextSystem.fonts;
-	float oldSize = 0;
-
-	for (int i = 0; i < MAX_LOADED_FONTS; i++)
-	{
-		if (fontList[i].font != NULL)
-		{
-			oldSize = TTF_GetFontSize(fontList[i].font);
-			TTF_SetFontSize(fontList[i].font, oldSize * differenceValueY);
-		}
-	}
-
-	return;
-}
 
 
 UISubType convertEntryToUIType(char name[])
@@ -181,8 +146,22 @@ int InitialiseUIElement(Object *UIElement, World *GameWorld)
 		float xPosOrigin = (3 * X_TILESCALE) - (ScreenData.HUDWidth >> 1);
 		AddObjectWithParent(GameWorld, UIElement, UI_ELEMENT, xPosOrigin, 132, PAUSE_HEADER, 0, 0);
 
-		basicMenuCreation(xPosOrigin, 128, UIElement, GameWorld, 3, 
+		if (Networking.connectMode == SERVER)
+		{
+			basicMenuCreation(xPosOrigin, 128, UIElement, GameWorld, 3, 
+			"ResumeGame", "Settings", "CloseServer");
+		}
+		else if (Networking.connectMode == CLIENT)
+		{
+			basicMenuCreation(xPosOrigin, 128, UIElement, GameWorld, 3, 
+			"ResumeGame", "Settings", "Disconnect");
+		}
+		else
+		{
+			basicMenuCreation(xPosOrigin, 128, UIElement, GameWorld, 3, 
 			"ResumeGame", "Settings", "QuitGame");
+		}
+
 		SetObjectName(UIElement, "PauseController");
 	} break;
 
@@ -356,10 +335,9 @@ int UpdateCursor(Object *Cursor, World *GameWorld)
 		return MISSING_DATA;
 	}
 
-	if (!ButtonHeld(MOUSE_RIGHT))
+	if (ButtonHeld(MOUSE_RIGHT))
 	{
 		setDisplayLayer(Cursor, FRONT_LAYER);
-		setScaleSize(Cursor, 1.0);
 	}
 	else
 	{
@@ -511,7 +489,19 @@ int PauseMenu(Object *MenuController, World *GameWorld)
 				break;
 
 			case 2:
-				GameWorld->GameState = CLOSE_GAME;
+				if (Networking.connectMode == OFFLINE)
+				{
+					GameWorld->GameState = CLOSE_GAME;
+				}
+				else
+				{
+					CleanUpNetworkData();
+
+					if (AddObject(GameWorld, UI_ELEMENT, 0, 0, PAUSE_MENU_CONTROLLER, 0, 0) != NULL)
+					{
+						MarkObjectForDeletion(MenuController);
+					}
+				}
 				break;
 
 			default:

@@ -252,7 +252,7 @@ int loadSpriteFromPath(Sprite *inputSprite, const char inputPath[])
 	}
 
 	inputSprite->texture = IMG_LoadTexture(ScreenData.Renderer, path);
-	
+
 	int result = LEMON_SUCCESS;
 
 	if (inputSprite->texture == NULL)
@@ -272,6 +272,8 @@ int loadSpriteFromPath(Sprite *inputSprite, const char inputPath[])
 			return LEMON_ERROR;
 		}
 	}
+
+	//printf("\nloaded Sprite %s", path);
 
 	inputSprite->width = inputSprite->texture->w;
 	inputSprite->height = inputSprite->texture->h;

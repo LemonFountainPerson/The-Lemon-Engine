@@ -262,8 +262,8 @@ int InitialiseScreen(RenderFrame *ScreenData, int width, int height, bool Fullsc
 	SDL_GetWindowSizeInPixels(ScreenData->Window, &ScreenData->screenWidth, &ScreenData->screenHeight);
 	ScreenData->HUDWidth = ScreenData->screenWidth;
 	ScreenData->HUDHeight = ScreenData->screenHeight;
-	ScreenData->HUDRatioX = 1.0;
-	ScreenData->HUDRatioY = 1.0;
+	ScreenData->TextXRatio = 1.0;
+	ScreenData->TextYRatio = 1.0;
 
 	if (ScreenData->Renderer == NULL)
 	{
@@ -1199,8 +1199,6 @@ int SetCameraToHUD(Camera *inputCam)
 	ResetCamera(inputCam);
 	inputCam->width = ScreenData.HUDWidth;
 	inputCam->height = ScreenData.HUDHeight;
-	// inputCam->zoomedWidth = ScreenData.HUDWidth;
-	// inputCam->zoomedHeight = ScreenData.HUDHeight;
 
 	return LEMON_SUCCESS;
 }

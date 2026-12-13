@@ -741,8 +741,6 @@ int getTileAtPosition(float x, float y, TilePlane *input)
 
 void RenderTextElements(Camera renderCamera, World *GameWorld, SDL_Renderer *Screen)
 {
-	SDL_SetRenderLogicalPresentation(Screen, ScreenData.screenWidth, ScreenData.screenHeight, SDL_LOGICAL_PRESENTATION_STRETCH);
-
 	// render in-game text (immune to camera zoom, centered on the screen)
 	RenderTextSystem(&GameWorld->TextSystem, renderCamera, Screen);
 	
@@ -759,16 +757,17 @@ void RenderTextElements(Camera renderCamera, World *GameWorld, SDL_Renderer *Scr
     // render console
 	if (DebugSettings.consoleOpen)
 	{
+		SDL_SetRenderLogicalPresentation(Screen, ScreenData.screenWidth, ScreenData.screenHeight, SDL_LOGICAL_PRESENTATION_STRETCH);
 		renderConsole(GameWorld, Screen);	
 		RenderText(&DebugSettings.ConsoleText[0], NULL, renderCamera, Screen);
 		RenderText(&DebugSettings.ConsoleText[1], NULL, renderCamera, Screen);
+		SDL_SetRenderLogicalPresentation(Screen, renderCamera.width, renderCamera.height, SDL_LOGICAL_PRESENTATION_STRETCH);
 	}
-
-    SDL_SetRenderLogicalPresentation(Screen, renderCamera.width, renderCamera.height, SDL_LOGICAL_PRESENTATION_STRETCH);
 
     return;
 }
 
+// to do: fix text rendering
 void RenderText(Text *input, TextSystem *system, Camera inputCamera, SDL_Renderer *Screen)
 {
 	if (input->text == NULL)
@@ -776,11 +775,8 @@ void RenderText(Text *input, TextSystem *system, Camera inputCamera, SDL_Rendere
 		return;
 	}
 
-	float xRatio = ScreenData.HUDRatioX;
-	float yRatio = ScreenData.HUDRatioY;
-
-	float correctedX = ((ScreenData.HUDWidth / 2) + input->xPos);
-	float correctedY = ((ScreenData.HUDHeight / 2) - input->yPos);
+	float correctedX = input->xPos;
+	float correctedY = -input->yPos;
 
 	Object *obj = input->attachedObject.obj;
 
@@ -807,11 +803,12 @@ void RenderText(Text *input, TextSystem *system, Camera inputCamera, SDL_Rendere
 		 	yPos = box->prevYPos + ((box->yPos - box->prevYPos) * RenderSettings.timeSlice);
 		}
 
+		correctedX += xPos;
+		correctedY -= yPos;
+
+
 		if (getDisplayLayer(obj) == HUD)
 		{
-			correctedX += xPos;
-			correctedY -= yPos;
-
 			input->CameraRelative = false;
 
 			if (RenderSettings.drawHUD == 0)
@@ -821,25 +818,39 @@ void RenderText(Text *input, TextSystem *system, Camera inputCamera, SDL_Rendere
 		}
 		else
 		{	
-			inputCamera.CameraX -= xPos;					
-			inputCamera.CameraY -= yPos;
 			input->CameraRelative = true;
 		}
 	}
 
-	correctedX *= xRatio;
-	correctedY *= yRatio;
-
-	if (input->CameraRelative == true)
+	if (input->CameraRelative)
 	{
-		correctedX -= inputCamera.CameraX * ((float)ScreenData.screenWidth / ((float)inputCamera.width));
-		correctedY += inputCamera.CameraY * ((float)ScreenData.screenHeight / ((float)inputCamera.height));
+		correctedX -= inputCamera.CameraX;
+		correctedY += inputCamera.CameraY;
+
+		correctedX += (inputCamera.width / 2);
+		correctedY += (inputCamera.height / 2);
+
+		if (correctedX < -inputCamera.width || correctedY < -inputCamera.height || correctedX > inputCamera.width || correctedY > inputCamera.height)
+		{
+			return;
+		}
+
+		SDL_SetRenderScale(Screen, (float)ScreenData.HUDWidth/(float)inputCamera.width, (float)ScreenData.HUDHeight/(float)inputCamera.height);
+	}
+	else
+	{
+		correctedX += (ScreenData.HUDWidth / 2);
+		correctedY += (ScreenData.HUDHeight / 2);
+
+		if (correctedX < -ScreenData.HUDWidth || correctedY < -ScreenData.HUDHeight || correctedX > ScreenData.HUDWidth || correctedY > ScreenData.HUDHeight)
+		{
+			return;
+		}
 	}
 
-	if (correctedX < -ScreenData.screenWidth || correctedY < -ScreenData.screenHeight || correctedX > ScreenData.screenWidth || correctedY > ScreenData.screenHeight)
-	{
-		return;
-	}
+
+	correctedX *= ScreenData.TextXRatio;
+	correctedY *= ScreenData.TextYRatio;
 
 	TTF_DrawRendererText(input->text, correctedX, correctedY);
 
@@ -859,7 +870,12 @@ void RenderText(Text *input, TextSystem *system, Camera inputCamera, SDL_Rendere
 		box.x = correctedX + TextSettings.cursorXPos;
 		box.y = correctedY + TextSettings.cursorYPos + 3.0;
 		SDL_SetRenderDrawColor(Screen, 0xFF, 0xFF, 0xFF, 0xFF);
-		SDL_RenderFillRect(Screen, &box);
+		SDL_RenderFillRect(Screen, &box);                                                            
+	}
+
+	if (input->CameraRelative)
+	{
+		SDL_SetRenderScale(Screen, 1.0, 1.0);
 	}
 
 	return;
@@ -872,12 +888,15 @@ void RenderTextSystem(TextSystem *system, Camera inputCamera, SDL_Renderer *Scre
 		return;
 	}
 
+	SDL_SetRenderLogicalPresentation(Screen, ScreenData.screenWidth, ScreenData.screenHeight, SDL_LOGICAL_PRESENTATION_STRETCH);
 	Text *array = system->texts; 
 
 	for (int i = 0; i < MAX_TEXTS; i++)
-	{
+	{ 
 		RenderText(&array[i], system, inputCamera, Screen);
 	}
+
+	SDL_SetRenderLogicalPresentation(Screen, inputCamera.width, inputCamera.height, SDL_LOGICAL_PRESENTATION_STRETCH);
 
 	return;
 }

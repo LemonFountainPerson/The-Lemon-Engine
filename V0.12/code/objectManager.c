@@ -1366,8 +1366,8 @@ void UpdatePhysicsComponent(Object *input, World *GameWorld)
 	{
 		CheckForGround(input, phys, GameWorld);
 
-		inputBox->yVelocity += GameWorld->GlobalGravityY;
-		inputBox->xVelocity += GameWorld->GlobalGravityX;
+		inputBox->yVelocity = fClamp(inputBox->yVelocity + GameWorld->GlobalGravityY, -64.0, 64.0);
+		inputBox->xVelocity = fClamp(inputBox->xVelocity + GameWorld->GlobalGravityX, -64.0, 64.0);
 	}
 
 	return;

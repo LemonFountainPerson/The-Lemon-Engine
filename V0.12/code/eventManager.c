@@ -15,6 +15,8 @@ int StartGame(World *GameWorld)
 	// Logic for handle flow of menus and levels, etc can go here for game start
 	loadLevel(0, GameWorld);
 
+	AttachTextToObject(AddText("Test text!", 0.0, 0.0, GameWorld), FindObject("Cursor", GameWorld));
+
 
 	return LEMON_SUCCESS;
 }
@@ -251,7 +253,7 @@ int ExecuteGameEvent(GameEvent *inputEvent, World *GameWorld, RenderFrame *Scree
 			{
 				int width = getGameEventInt(inputEvent, "width");
 				int height = getGameEventInt(inputEvent, "height");
-				applyScreenSizeScale(width, height, &GameWorld->MainCamera, ScreenData);
+				applyScreenSizeScale(width, height, &GameWorld->MainCamera, ScreenData, GameWorld);
 			} break;
 
 		case EVENT_ENABLE_FULLSCREEN:
@@ -769,13 +771,13 @@ int applyScreenSize(int newWidth, int newHeight, RenderFrame *ScreenData, World 
     SDL_SyncWindow(ScreenData->Window);
 	SDL_GetWindowSize(ScreenData->Window, &ScreenData->screenWidth, &ScreenData->screenHeight);
 
-	adjustHUD(prevWidth, prevHeight, ScreenData, GameWorld);
+	adjustTextScale(prevWidth, prevHeight, ScreenData, GameWorld);
 
 	return LEMON_SUCCESS;
 }
 
 
-int applyScreenSizeScale(int newWidth, int newHeight, Camera *inputCamera, RenderFrame *ScreenData)
+int applyScreenSizeScale(int newWidth, int newHeight, Camera *inputCamera, RenderFrame *ScreenData, World *GameWorld)
 {
 	if (ScreenData == NULL || ScreenData->Window == NULL || ScreenData->Renderer == NULL)
 	{
@@ -792,6 +794,9 @@ int applyScreenSizeScale(int newWidth, int newHeight, Camera *inputCamera, Rende
 		return INVALID_DATA;
 	}
 
+	int prevWidth = ScreenData->screenWidth;
+	int prevHeight = ScreenData->screenHeight;
+
 	float ScaleX = ((float)inputCamera->width/(float)ScreenData->screenWidth);
 	float ScaleY = ((float)inputCamera->height/(float)ScreenData->screenHeight);
 
@@ -801,6 +806,8 @@ int applyScreenSizeScale(int newWidth, int newHeight, Camera *inputCamera, Rende
 
 	inputCamera->width = ScreenData->screenWidth * ScaleX;
 	inputCamera->height = ScreenData->screenHeight * ScaleY;
+
+	adjustTextScale(prevWidth, prevHeight, ScreenData, GameWorld);
 
 	return LEMON_SUCCESS;
 }
@@ -830,7 +837,7 @@ int applyEnableFullscreen(RenderFrame *ScreenData, World *GameWorld)
 	ScreenData->Fullscreen = true;
 	ScreenData->Scaled = false;
 
-	adjustHUD(prevWidth, prevHeight, ScreenData, GameWorld);
+	adjustTextScale(prevWidth, prevHeight, ScreenData, GameWorld);
 
 
 	return LEMON_SUCCESS;
@@ -896,7 +903,7 @@ int applyDisableFullscreen(RenderFrame *ScreenData, Camera *inputCamera, World *
 	}
 	else
 	{
-		adjustHUD(prevWidth, prevHeight, ScreenData, GameWorld);
+		adjustTextScale(prevWidth, prevHeight, ScreenData, GameWorld);
 	}
 
 	ScreenData->Fullscreen = false;

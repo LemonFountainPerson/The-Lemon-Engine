@@ -709,9 +709,9 @@ void updateMousePos()
 
 	SDL_GetMouseState(&newX, &newY);
 
-	InputManager.MouseInput.xPos = (newX - (ScreenData.screenWidth >> 1)) * ((float)ScreenData.HUDWidth / (float)ScreenData.screenWidth);
+	InputManager.MouseInput.xPos = (newX - (ScreenData.screenWidth >> 1));
 
-	InputManager.MouseInput.yPos = ((ScreenData.screenHeight >> 1) - newY) * ((float)ScreenData.HUDHeight / (float)ScreenData.screenHeight);
+	InputManager.MouseInput.yPos = ((ScreenData.screenHeight >> 1) - newY);
 
 	return;
 }
@@ -719,22 +719,22 @@ void updateMousePos()
 // Get mouse position corrected for camera position and zoom (HUD layer is immune to this already, so this is only for other layers)
 float getMouseXCam(Camera inputCamera)
 {
-	return (InputManager.MouseInput.xPos / inputCamera.zoomX) + inputCamera.CameraX;
+	return (InputManager.MouseInput.xPos * ((float)inputCamera.width / (float)ScreenData.screenWidth)) + inputCamera.CameraX;
 }
 
 float getMouseYCam(Camera inputCamera)
 {
-	return (InputManager.MouseInput.yPos / inputCamera.zoomY) + inputCamera.CameraY;
+	return (InputManager.MouseInput.yPos * ((float)inputCamera.height / (float)ScreenData.screenHeight)) + inputCamera.CameraY;
 }
 
 float getMouseX()
 {
-	return InputManager.MouseInput.xPos;
+	return InputManager.MouseInput.xPos * ((float)ScreenData.HUDWidth / (float)ScreenData.screenWidth);
 }
 
 float getMouseY()
 {
-	return InputManager.MouseInput.yPos;
+	return InputManager.MouseInput.yPos * ((float)ScreenData.HUDHeight / (float)ScreenData.screenHeight);
 }
 
 float getMouseXMotion()

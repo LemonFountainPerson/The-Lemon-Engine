@@ -4,8 +4,6 @@ int HideHUD(ObjectManager *ObjectList);
 
 int ShowHUD(ObjectManager *ObjectList);
 
-void adjustHUD(int prevScreenWidth, int prevScreenHeight, RenderFrame *ScreenData, World *GameWorld);
-
 
 UISubType convertEntryToUIType(char name[]);
 

@@ -325,6 +325,42 @@ int UpdateUIText(World *GameWorld, Object *UIText)
 }
 
 
+void adjustTextScale(int prevScreenWidth, int prevScreenHeight, RenderFrame *ScreenData, World *GameWorld)
+{
+	if (prevScreenWidth == ScreenData->screenWidth && prevScreenHeight == ScreenData->screenHeight)
+	{
+		return;
+	}
+
+	if (prevScreenWidth < 1 || prevScreenHeight < 1 || GameWorld == NULL)
+	{
+		// just in case to avoid division by zero
+		return;
+	}
+
+	//float differenceValueX = (float)ScreenData->screenWidth / (float)prevScreenWidth;
+	float differenceValueY = (float)ScreenData->screenHeight / (float)prevScreenHeight;
+
+	ScreenData->TextXRatio = (float)ScreenData->screenWidth/(float)ScreenData->HUDWidth;
+	ScreenData->TextYRatio = (float)ScreenData->screenHeight/(float)ScreenData->HUDHeight;
+
+	
+	Font *fontList = GameWorld->TextSystem.fonts;
+	float oldSize = 0;
+
+	for (int i = 0; i < MAX_LOADED_FONTS; i++)
+	{
+		if (fontList[i].font != NULL)
+		{
+			oldSize = TTF_GetFontSize(fontList[i].font);
+			TTF_SetFontSize(fontList[i].font, oldSize * differenceValueY);
+		}
+	}
+
+	return;
+}
+
+
 
 TextBox* SayText(const char inputPhrase[], const char Portrait[], TextPreset preset, World *GameWorld)
 {

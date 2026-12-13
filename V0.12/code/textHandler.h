@@ -17,6 +17,9 @@ void ClearTypedInput(TypedInput *input);
 
 int UpdateUIText(World *GameWorld, Object *UIText);
 
+void adjustTextScale(int prevScreenWidth, int prevScreenHeight, RenderFrame *ScreenData, World *GameWorld);
+
+
 TextBox* SayText(const char inputPhrase[], const char Portrait[], TextPreset inputPreset, World *GameWorld);				// Equivalent to calling createText and then applyTextPresets
 
 //TextBox* SayTextOption(const char inputPhrase[], const char Portrait[], TextPreset inputPreset, World *GameWorld, int numberOfOptions, ...);

@@ -41,10 +41,10 @@ AddFrame:	StickMan_Walk2
 AddFrame:	StickMan_Walk1
 
 NewAnimation: Run 30
-AddFrame:	StickMan_Run1
+AddFrame:	StickMan_Run1 { GameEvent: "Add Particle" { int "animation" = 1, position "pos" = (0.0, -20.0), CallerObject }  }
 AddFrame:	StickMan_Run2
 AddFrame:	StickMan_Run3	
-AddFrame:	StickMan_Run4	{ GameEvent: "Add Particle" { int "animation" = 1, position "pos" = (0.0, -20.0) }  }
+AddFrame:	StickMan_Run4
 AddFrame:	StickMan_Run4
 AddFrame:	StickMan_Run2
 AddFrame:	StickMan_Run1
@@ -54,7 +54,7 @@ NewAnimation: Fall 30
 AddFrame:	StickMan_Fall
 
 NewAnimation: Parry 30
-AddFrame:	StickMan_Parry #{ GameEvent: "Freeze" { float "duration" = 0.3 } }
+AddFrame:	StickMan_Parry { GameEvent: "Freeze" { float "duration" = 0.2 } }
 
   
 NewAnimation: ParryAir 30
@@ -69,7 +69,8 @@ AddFrame:	StickMan_ParryAir
 NewAnimation: Attack 30
 AddFrame: StickMan_Attack1
 AddFrame: StickMan_Attack2
-AddFrame: StickMan_Attack3 { GameEvent: "Add HurtBox" { rectangle "box" = (32, 0, 64, 64), int "damage" = 50, int "lifetime" = 5 } }
+AddFrame: StickMan_Attack3 { GameEvent: "Add HurtBox" 
+	{ rectangle "box" = (32, 0, 64, 64), int "damage" = 50, int "lifetime" = 5, CallerObject } }
 # etc.
 
 ENDFILE
