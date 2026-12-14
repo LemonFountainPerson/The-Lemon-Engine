@@ -19,7 +19,7 @@ Object* AddObject(World *GameWorld, int objectID, float xPos, float yPos, int ar
 	newObject->ObjectBox.yPos = yPos;
 
 	InitialiseObject(newObject, arg1, arg2, arg3, GameWorld);
-	
+
 	return newObject;
 }
 

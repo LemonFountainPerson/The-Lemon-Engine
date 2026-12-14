@@ -921,6 +921,17 @@ typedef struct ObjectEvent
 	GameEvent event;
 } ObjectEvent;
 
+typedef enum ComparisonType
+{
+	COMPARE_EQUALS,
+	COMPARE_NOT_EQUALS,
+	COMPARE_LESS_THAN,
+	COMPARE_LESS_THAN_EQUALS,
+	COMPARE_GREATER_THAN,
+	COMPARE_GREATER_THAN_EQUALS,
+	COMPARE_UNDEFINED
+} ComparisonType;
+
 typedef enum ConditionDataType
 {
 	COND_DATA_NONE,
@@ -934,6 +945,7 @@ typedef enum ConditionType
 	CONDITION_GAMEFLAG,
 	CONDITION_GAMEFLAG_EXISTS,
 	CONDITION_CURRENT_TICK,
+	CONDITION_CURRENT_LEVEL,
 	CONDITION_OBJECT_EXISTS,
 	CONDITION_OBJECT_DOESNT_EXIST,
 	CONDITION_OBJECT_XPOS,
@@ -958,7 +970,7 @@ typedef struct ConditionValue
 
 typedef struct ConditionalStatement
 {
-	char expression[3];
+	ComparisonType expression;
 
 	ConditionValue leftSide;
 
@@ -1299,10 +1311,15 @@ typedef struct BackgroundData
 	TilePlane tileBG;
 } BackgroundData;
 
+typedef struct ConditionString
+{
+	char stringEncoding[MESSAGE_LENGTH];
+	int length;
+} ConditionString;
 
 typedef struct IfStatementData
 {
-	ConditionalStatement condition;
+	ConditionString condition;
 	bool elseBranchPresent;
 	int branchDistanceIfFalse;	// amount of instructions to skip if false
 } IfStatementData;
@@ -1316,7 +1333,7 @@ typedef struct LoopData
 
 typedef struct ConditionalLoopData
 {
-	ConditionalStatement condition;
+	ConditionString condition;
 	int instructionCount;
 } ConditionalLoopData;
 
@@ -1730,6 +1747,8 @@ typedef struct NetworkData
 	ConnectionState connectionStatus;
 	Uint64 NetworkTick;
 
+	MessageLog Chat;
+
 	float timeElapsed;
 	
 	char setUpString[MESSAGE_LENGTH];
@@ -2015,8 +2034,6 @@ typedef struct EngineClock
 EXPORT extern RenderFrame ScreenData;
 
 EXPORT extern GameFlag GameFlags[GAME_FLAG_COUNT];
-
-EXPORT extern MessageLog Chat;
 
 EXPORT extern NetworkData Networking;
 

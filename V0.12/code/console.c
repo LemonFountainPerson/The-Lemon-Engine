@@ -1129,23 +1129,23 @@ FuncResult ConsoleCommand_UsedMemory(LemonFile *input, World *GameWorld)
 	char arg[TYPED_INPUT_MAX_LEN] = {0};
 
 	getNextArg(input, arg, TYPED_INPUT_MAX_LEN);
-	double total = 0.0;
+	size_t total = 0.0;
 
 	if (strcmp(arg, "text") == 0)
 	{
-		total = (double)sizeof(TextSettings);
+		total = sizeof(TextSettings);
 	}
 	else if (strcmp(arg, "consolevariable") == 0)
 	{
-		total = (double)sizeof(ConsoleVariable);
+		total = sizeof(ConsoleVariable);
 	}
 	else if (strcmp(arg, "network") == 0)
 	{
-		total = (double)sizeof(NetworkData);
+		total = sizeof(NetworkData);
 	}
 	else if (strcmp(arg, "networkpacket") == 0)
 	{
-		total = (double)sizeof(NetworkPacket);
+		total = sizeof(NetworkPacket);
 	}
 	else if (strcmp(arg, "textboxes") == 0)
 	{
@@ -1155,61 +1155,51 @@ FuncResult ConsoleCommand_UsedMemory(LemonFile *input, World *GameWorld)
 	}
 	else if (strcmp(arg, "debug") == 0)
 	{
-		total = (double)sizeof(DebugSettings);
+		total = sizeof(DebugSettings);
 	}
 	else if (strcmp(arg, "world") == 0 || strcmp(arg, "gameworld") == 0)
 	{
-		total = (double)sizeof(World);
+		total = sizeof(World);
 	}
 	else if (strcmp(arg, "objlist") == 0 || strcmp(arg, "objectlist") == 0)
 	{
-		total = (double)sizeof(ObjectManager);
+		total = sizeof(ObjectManager);
 	}
 	else if (strcmp(arg, "components") == 0 || strcmp(arg, "comps") == 0)
 	{
 		putConsole("Component size: %d", sizeof(ComponentType));
-		total = (double)sizeof(ComponentData);
+		total = sizeof(ComponentData);
 	}
 	else if (strcmp(arg, "objects") == 0)
 	{
 		putConsole("Object data size: %d", sizeof(Object));
-		total = (double)sizeof(ObjectList->Objects);
+		total = sizeof(ObjectList->Objects);
 	}
-	// else if (strcmp(arg, "displays") == 0)
-	// {
-	// 	putConsole("Display data size: %d", sizeof(DisplayData));
-	// 	total = (double)sizeof(ObjectList->Displays);
-	// }
-	// else if (strcmp(arg, "physboxes") == 0 || strcmp(arg, "physicsboxes") == 0)
-	// {
-	// 	putConsole("PhysicsBox data size: %d", sizeof(PhysicsBox));
-	// 	total = (double)sizeof(ObjectList->PhysicsBoxes);
-	// }
 	else if (strcmp(arg, "sceneactions") == 0)
 	{
 		putConsole("SceneAction data size: %d  SceneAction count: %d", sizeof(SceneAction), GameWorld->SceneManager.SceneActionCount);
-		total = (double)(sizeof(SceneAction) * GameWorld->SceneManager.SceneActionCount);
+		total = (sizeof(SceneAction) * GameWorld->SceneManager.SceneActionCount);
 	}
 	else if (strcmp(arg, "events") == 0)
 	{
 		putConsole("GameEvent data size: %d", sizeof(GameEvent));
-		total = (double)(sizeof(GameEvent) * MAX_QUEUED_GAME_EVENTS);
+		total = (sizeof(GameEvent) * MAX_QUEUED_GAME_EVENTS);
 	}
 	else if (strcmp(arg, "player") == 0)
 	{
-		total = (double)(sizeof(PlayerData));
+		total = (sizeof(PlayerData));
 	}
 	else if (strcmp(arg, "consolevariable") == 0)
 	{
-		total = (double)(sizeof(ConsoleVariable));
+		total = (sizeof(ConsoleVariable));
 	}
 	else if (strcmp(arg, "consolecommand") == 0)
 	{
-		total = (double)(sizeof(ConsoleCommand));
+		total = (sizeof(ConsoleCommand));
 	}
 	else if (strcmp(arg, "gameflag") == 0)
 	{
-		total = (double)(sizeof(GameFlag));
+		total = (sizeof(GameFlag));
 	}
 	else if (strcmp(arg, "animations") == 0)
 	{
@@ -1258,14 +1248,14 @@ FuncResult ConsoleCommand_UsedMemory(LemonFile *input, World *GameWorld)
 			setCount, sizeof(SpriteSet), ((double)setCount * sizeof(SpriteSet)) / 1024.0, animCount, sizeof(Animation), ((double)animCount * sizeof(Animation)) / 1024.0, 
 			frameCount, sizeof(AnimationFrame), ((double)frameCount * sizeof(AnimationFrame)) / 1024.0, spriteCount, sizeof(Sprite), ((double)spriteCount * sizeof(Sprite)) / 1024.0, 
 			textureData / 1024.0);
-		total = (double)((sizeof(SpriteSet) * setCount) + (sizeof(Animation) * animCount) + (sizeof(AnimationFrame) * frameCount) + (sizeof(Sprite) * spriteCount)) + textureData;
+		total = ((sizeof(SpriteSet) * setCount) + (sizeof(Animation) * animCount) + (sizeof(AnimationFrame) * frameCount) + (sizeof(Sprite) * spriteCount)) + textureData;
 	}
 	else
 	{
 		return INVALID_DATA;
 	}
 	
-	putConsole("Total used: %lf bytes => %.2lfkb", total, total / 1024.0);
+	putConsole("Total used: %llu bytes => %.2lfkb", total, (double)total / (double)KB);
 
 	return LEMON_SUCCESS;
 }

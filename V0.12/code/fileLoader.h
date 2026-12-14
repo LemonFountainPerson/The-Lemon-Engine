@@ -77,6 +77,8 @@ bool ConditionIsTrue(ConditionalStatement *input, World *GameWorld);
 
 int LoadConditionalStatement(LemonFile *file, ConditionalStatement *input);
 
+bool EvaluateConditionFromFile(World *GameWorld, LemonFile *file);
+
 int loadLevelDataUnderCondition(World *GameWorld, LemonFile *file);
 
 int loadLevelDataBranched(World *GameWorld, LemonFile *file, bool conditionMet);
@@ -127,6 +129,8 @@ int getCurrentLineNumber(LemonFile *file);
 int skipCommentInFile(LemonFile *file);
 
 int ConsumeStatementUntil(LemonFile *file, char stopCharacter);
+
+int CopyStatementUntil(LemonFile *file, char dest[], char stopCharacter, int capacity);
 
 int SkipBracketedStatement(LemonFile *file, char start, char end);
 

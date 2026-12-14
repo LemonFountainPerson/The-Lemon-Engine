@@ -8,6 +8,8 @@ void InitialiseNetworkData(void)
 	Networking.connectionStatus = CONNECT_STATE_DISCONNECTED;
 	Networking.NetworkTick = 0;
 
+	InitialiseMessageLog(&Networking.Chat, 20);
+
 	Networking.serverPort = 0;
 	Networking.serverAddress = NULL;
 	Networking.clientID = NO_CLIENT_ID;

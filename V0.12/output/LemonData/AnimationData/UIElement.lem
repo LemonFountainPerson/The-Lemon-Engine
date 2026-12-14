@@ -9,6 +9,10 @@ AddSprite: 	UIElements/Settings 			SINGLE_FULL_ALPHA
 AddSprite:	UIElements/Settings_Highlighted		SINGLE_FULL_ALPHA
 AddSprite:	UIElements/QuitGame			SINGLE_FULL_ALPHA
 AddSprite:	UIElements/QuitGame_Highlighted		SINGLE_FULL_ALPHA
+AddSprite:	UIElements/Disconnect			SINGLE_FULL_ALPHA
+AddSprite:	UIElements/Disconnect_Highlighted	SINGLE_FULL_ALPHA
+AddSprite:	UIElements/CloseServer			SINGLE_FULL_ALPHA
+AddSprite:	UIElements/CloseServer_Highlighted	SINGLE_FULL_ALPHA
 AddSprite: 	UIElements/VideoSettings 		SINGLE_FULL_ALPHA
 AddSprite:	UIElements/VideoSettings_Highlighted	SINGLE_FULL_ALPHA
 AddSprite: 	UIElements/SoundSettings 		SINGLE_FULL_ALPHA

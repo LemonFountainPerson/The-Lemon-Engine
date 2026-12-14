@@ -22,8 +22,8 @@ This example demonstrates a LogicRelay that triggers when an Object named 'Ceili
 On triggering, it deletes the Object and plays a sound. Any number of GameEvents can be chained together with the '->' operator. It is also set to trigger only once.
 Objects, GameFlags, and more can trigger GameEvents using relays, allowing for complex level interactions.
 
-- LevelData conditional load statements now also use the new conditional system, and multiple conditions can be checked for with the same syntax as LogicRelays.
-Conditional load statements now use the keyword "If"/"LoadIf" instead of "If"/"IfVariable".
+- LevelData conditional load statements, Cutscene if statements and Cutscene repeat conditions now also use the new conditional system, and multiple conditions can be 
+checked for with the same syntax as LogicRelays. Conditional load statements now use the keyword "If"/"LoadIf" instead of "If"/"IfVariable".
 
 - GameEvent Triggers can now be connected in chains via LemonScript files, allowing one trigger to execeute many events in sequence. For example: 
 ```

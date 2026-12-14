@@ -89,7 +89,6 @@ int LoadCutsceneFromFile(const char sceneName[], World *GameWorld)
 	char readString[MAX_LEN] = {0};
 
 	prepareCutsceneEnvironment(GameWorld);
-	CameraState prevMode = GameWorld->MainCamera.CameraMode;
 
 	while (!EndOfFile(&file))
 	{
@@ -99,8 +98,6 @@ int LoadCutsceneFromFile(const char sceneName[], World *GameWorld)
 	}
 
 	closeFile(&file);
-
-	SceneAction_SetCameraMode(prevMode, GameWorld);
 
 	return LEMON_SUCCESS;
 }
@@ -194,9 +191,15 @@ FuncResult RunSceneAction(World *GameWorld)
 	{
 	case SCENE_IF_STATEMENT:
 		{
-			if (!ConditionIsTrue(&data->sceneIfStatement.condition, GameWorld))
+			IfStatementData *statement = &data->sceneIfStatement;
+			//bool condition = ConditionIsTrue(&statement->condition, GameWorld);
+
+			LemonFile fakeFile = {.type = FAKE_FILE, .index = 0, .size = statement->condition.length, .loaded = statement->condition.stringEncoding};
+			bool condition = EvaluateConditionFromFile(GameWorld, &fakeFile);	
+
+			if (!condition)
 			{
-				return SkipSceneActions(data->sceneIfStatement.branchDistanceIfFalse, manager);
+				return SkipSceneActions(statement->branchDistanceIfFalse, manager);
 			}
 		} break;
 
@@ -232,8 +235,12 @@ FuncResult RunSceneAction(World *GameWorld)
 	case SCENE_REPEAT_UNTIL:
 		{
 			ConditionalLoopData *loop = &action->ActionData.loopUntil; 
-			bool condition = ConditionIsTrue(&loop->condition, GameWorld);
-			if (SCENE_REPEAT_UNTIL)
+			//bool condition = ConditionIsTrue(&loop->condition, GameWorld);
+
+			LemonFile fakeFile = {.type = FAKE_FILE, .index = 0, .size = loop->condition.length, .loaded = loop->condition.stringEncoding};
+			bool condition = EvaluateConditionFromFile(GameWorld, &fakeFile);	
+
+			if (action->ActionID == SCENE_REPEAT_UNTIL)
 			{
 				condition = !condition;
 			}
@@ -795,8 +802,9 @@ SceneAction* loadSceneAction(char inputString[MAX_LEN], World *GameWorld, LemonF
 		}
 
 		IfStatementData *data = &ifStatement->ActionData.sceneIfStatement;
-		LoadConditionalStatement(file, &data->condition);
-
+		//LoadConditionalStatement(file, &data->condition);
+		data->condition.length = CopyStatementUntil(file, data->condition.stringEncoding, '{', MESSAGE_LENGTH);
+		
 		data->branchDistanceIfFalse = loadBracketedSceneActions(file, GameWorld);
 
 		int filePos = file->index;
@@ -1061,8 +1069,10 @@ SceneAction* loadSceneAction(char inputString[MAX_LEN], World *GameWorld, LemonF
 	}
 	else if (!strcmp(inputString, "REPEATUNTIL:"))
 	{
-		ConditionalStatement condition = {0};
-		LoadConditionalStatement(file, &condition);
+		ConditionString condition;
+		condition.length = CopyStatementUntil(file, condition.stringEncoding, '{', MESSAGE_LENGTH);
+		// ConditionalStatement condition = {0};
+		// LoadConditionalStatement(file, &condition);
 
 		int count = loadBracketedSceneActions(file, GameWorld);
 
@@ -1070,8 +1080,8 @@ SceneAction* loadSceneAction(char inputString[MAX_LEN], World *GameWorld, LemonF
 	}
 	else if (!strcmp(inputString, "REPEATWHILE:"))
 	{
-		ConditionalStatement condition = {0};
-		LoadConditionalStatement(file, &condition);
+		ConditionString condition;
+		condition.length = CopyStatementUntil(file, condition.stringEncoding, '{', MESSAGE_LENGTH);
 
 		int count = loadBracketedSceneActions(file, GameWorld);
 
@@ -1224,6 +1234,7 @@ int EndCutscene(World *GameWorld)
 		return EXECUTION_UNNECESSARY;
 	}
 	
+	GameWorld->MainCamera.CameraMode = FOLLOW_PLAYER;
 	manager->CurrentCutscene[0] = '\0';
 
 	// By default, any objects that were not manually released from Actor state will be deleted
@@ -1341,7 +1352,7 @@ SceneAction* Repeat(int repeatTimes, int instructions, World *GameWorld)
 	return newAction;
 }
 
-SceneAction* RepeatUntil(ConditionalStatement condition, int instructions, World *GameWorld)
+SceneAction* RepeatUntil(ConditionString condition, int instructions, World *GameWorld)
 {
 	if (GameWorld == NULL)
 	{
@@ -1361,7 +1372,7 @@ SceneAction* RepeatUntil(ConditionalStatement condition, int instructions, World
 	return newAction;
 }
 
-SceneAction* RepeatWhile(ConditionalStatement condition, int instructions, World *GameWorld)
+SceneAction* RepeatWhile(ConditionString condition, int instructions, World *GameWorld)
 {
 	if (GameWorld == NULL)
 	{

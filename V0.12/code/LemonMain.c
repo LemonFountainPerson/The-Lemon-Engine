@@ -5,8 +5,6 @@ RenderFrame ScreenData = {0};
 
 GameFlag GameFlags[GAME_FLAG_COUNT] = {0};
 
-MessageLog Chat;
-
 NetworkData Networking;
 
 
@@ -162,7 +160,6 @@ int StartUpLemonEngine(void)
 
 
 	// initialise global data
-    InitialiseMessageLog(&Chat, 20);
     InitialiseNetworkData();
 	InitialiseEngineSettings();
 	InitialiseRenderSettings();
@@ -1142,7 +1139,7 @@ void DrawMessageLogToText(MessageLog *log, Text *renderText)
 void AddMessageToChat(const char msg[], int ID, Uint64 tickSent)
 {
 	// chatlog copy
-	SetMessageTickSent(AddMessageToLog(msg, ID, &Chat), tickSent);
+	SetMessageTickSent(AddMessageToLog(msg, ID, &Networking.Chat), tickSent);
 
 	// console copy
 	char chatMsg[MESSAGE_LENGTH] = {0};
@@ -1692,7 +1689,7 @@ void CopyStringLinesFromEnd(const char *source, char *dest, int lineCount, int c
 
 int CopyStringUntil(const char source[], char dest[], char stopPoint, int capacity)
 {
-	if (source == NULL || dest == NULL)
+	if (source == NULL || capacity < 2)
 	{
 		return 0;
 	}

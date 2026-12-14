@@ -1045,6 +1045,11 @@ void LoadConditionValue(ConditionValue *input, LemonFile *file)
 			input->type = CONDITION_GAMEFLAG;
 			input->dataType = COND_DATA_INT;
 		}
+		else if (StringEquals(keyword, "CurrentLevel"))
+		{
+			input->type = CONDITION_CURRENT_LEVEL;
+			input->dataType = COND_DATA_INT;
+		}
 		else if (StringEquals(keyword, "GameFlag.Exists"))
 		{
 			getNextArg(file, arg->gameFlag, MAX_LEN);
@@ -1118,6 +1123,11 @@ int getIntConditionValue(ConditionValue *input, World *GameWorld)
 			{
 				return 0;
 			}
+		} break;
+
+	case CONDITION_CURRENT_LEVEL:
+		{
+			return GameWorld->level;
 		} break;
 
 	case CONDITION_OBJECT_EXISTS:
@@ -1198,29 +1208,29 @@ float getFloatConditionValue(ConditionValue *input, World *GameWorld)
 	return 0.0;
 }
 
-bool CompareIntConditionValues(int leftValue, int rightValue, const char expression[])
+bool CompareIntConditionValues(int leftValue, int rightValue, ComparisonType expression)
 {
-	if (StringEquals(expression, "=") || StringEquals(expression, "=="))
+	if (expression == COMPARE_EQUALS)
 	{
 		return (leftValue == rightValue);
 	}
-	else if (StringEquals(expression, ">"))
+	else if (expression == COMPARE_GREATER_THAN)
 	{
 		return (leftValue > rightValue);
 	}
-	else if (StringEquals(expression, ">="))
+	else if (expression == COMPARE_GREATER_THAN_EQUALS)
 	{
 		return (leftValue >= rightValue);
 	}
-	else if (StringEquals(expression, "<"))
+	else if (expression == COMPARE_LESS_THAN)
 	{
 		return (leftValue < rightValue);
 	}
-	else if (StringEquals(expression, "<="))
+	else if (expression == COMPARE_LESS_THAN_EQUALS)
 	{
 		return (leftValue <= rightValue);
 	}
-	else if (StringEquals(expression, "!="))
+	else if (expression == COMPARE_NOT_EQUALS)
 	{
 		return (leftValue != rightValue);
 	}
@@ -1228,29 +1238,29 @@ bool CompareIntConditionValues(int leftValue, int rightValue, const char express
 	return false;
 }
 
-bool CompareFloatConditionValues(float leftValue, float rightValue, const char expression[])
+bool CompareFloatConditionValues(float leftValue, float rightValue, ComparisonType expression)
 {
-	if (StringEquals(expression, "=") || StringEquals(expression, "=="))
+	if (expression == COMPARE_EQUALS)
 	{
 		return (leftValue == rightValue);
 	}
-	else if (StringEquals(expression, ">"))
+	else if (expression == COMPARE_GREATER_THAN)
 	{
 		return (leftValue > rightValue);
 	}
-	else if (StringEquals(expression, ">="))
+	else if (expression == COMPARE_GREATER_THAN_EQUALS)
 	{
 		return (leftValue >= rightValue);
 	}
-	else if (StringEquals(expression, "<"))
+	else if (expression == COMPARE_LESS_THAN)
 	{
 		return (leftValue < rightValue);
 	}
-	else if (StringEquals(expression, "<="))
+	else if (expression == COMPARE_LESS_THAN_EQUALS)
 	{
 		return (leftValue <= rightValue);
 	}
-	else if (StringEquals(expression, "!="))
+	else if (expression == COMPARE_NOT_EQUALS)
 	{
 		return (leftValue != rightValue);
 	}
@@ -1310,19 +1320,19 @@ bool ConditionIsTrue(ConditionalStatement *input, World *GameWorld)
 
 int LoadConditionalStatement(LemonFile *file, ConditionalStatement *input)
 {
-	char bracket[2] = {0};
-	getNextArg(file, bracket, 2);
-	if (bracket[0] != '(')
+	char expression[3] = {0};
+	getNextArg(file, expression, 3);
+	if (expression[0] != '(')
 	{
 		return INVALID_DATA;
 	}
 
 	LoadConditionValue(&input->leftSide, file);
 
-	getNextArg(file, input->expression, 3);
+	getNextArg(file, expression, 3);
 
 	// initialise right side arg; if condition has one argument then it is a simple boolean
-	if (input->expression[0] == ')')
+	if (expression[0] == ')')
 	{
 		// single argument condition
 		input->rightSide.dataType = COND_DATA_NONE;
@@ -1330,10 +1340,39 @@ int LoadConditionalStatement(LemonFile *file, ConditionalStatement *input)
 		return LEMON_SUCCESS;
 	}
 
+	if (StringEquals(expression, "!="))
+	{
+		input->expression = COMPARE_NOT_EQUALS;
+	}
+	else if (StringEquals(expression, ">"))
+	{
+		input->expression = COMPARE_GREATER_THAN;
+	}
+	else if (StringEquals(expression, ">="))
+	{
+		input->expression = COMPARE_GREATER_THAN_EQUALS;
+	}
+	else if (StringEquals(expression, "<"))
+	{
+		input->expression = COMPARE_LESS_THAN;
+	}
+	else if (StringEquals(expression, "<="))
+	{
+		input->expression = COMPARE_LESS_THAN_EQUALS;
+	}
+	else if (expression[0] == '=')
+	{
+		input->expression = COMPARE_EQUALS;
+	}
+	else
+	{
+		input->expression = COMPARE_UNDEFINED;
+	}
+
 	LoadConditionValue(&input->rightSide, file);
 
-	getNextArg(file, bracket, 2);
-	if (bracket[0] != ')')
+	getNextArg(file, expression, 3);
+	if (expression[0] != ')')
 	{
 		file->index--;
 		return INVALID_DATA;
@@ -1365,7 +1404,7 @@ bool EvaluateConditionFromFile(World *GameWorld, LemonFile *file)
 	int filePos = file->index;
 	getNextArg(file, expression, MAX_LEN);
 	
-	if (expression[0] == '{' || expression[0] == ')')
+	if (expression[0] == '{' || expression[0] == ')' || expression[0] == '\0')
 	{
 		file->index = filePos;
 		return condition;
@@ -2372,6 +2411,11 @@ FuncResult seekToNextArg(LemonFile *file, char buffer[], int capacity)
 		buffer[0] = getNextFileChar(file);
 	}
 
+	if (buffer[0] < 33)
+	{
+		buffer[0] = '\0';
+	}
+
 	return LEMON_SUCCESS;
 }
 
@@ -2381,7 +2425,7 @@ FuncResult getNextArg(LemonFile *file, char buffer[], int capacity)
 	{
 		return MISSING_DATA;
 	}
-
+ 
     seekToNextArg(file, buffer, capacity);
 
 	if (buffer[0] == '}' || buffer[0] == '{' || buffer[0] == '(' || buffer[0] == ')')
@@ -2917,6 +2961,21 @@ int ConsumeStatementUntil(LemonFile *file, char stopCharacter)
 	}
 
 	return LEMON_SUCCESS;
+}
+
+int CopyStatementUntil(LemonFile *file, char dest[], char stopCharacter, int capacity)
+{
+	int i = 0;
+
+	while (!EndOfFile(file) && getFileChar(file) != stopCharacter && i < capacity)
+	{
+		dest[i] = getNextFileChar(file);
+		i++;
+	}
+
+	dest[i] = '\0';
+
+	return i;
 }
 
 int SkipBracketedStatement(LemonFile *file, char start, char end)

@@ -34,9 +34,9 @@ SceneAction* Wait(float seconds, World *GameWorld);
 
 SceneAction* Repeat(int repeatTimes, int instructions, World *GameWorld);
 
-SceneAction* RepeatUntil(ConditionalStatement condition, int instructions, World *GameWorld);
+SceneAction* RepeatUntil(ConditionString condition, int instructions, World *GameWorld);
 
-SceneAction* RepeatWhile(ConditionalStatement condition, int instructions, World *GameWorld);
+SceneAction* RepeatWhile(ConditionString condition, int instructions, World *GameWorld);
 
 SceneAction* setFlagTo(int variableIndex, int value, World *GameWorld);
 
