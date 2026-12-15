@@ -1107,6 +1107,10 @@ void handlePendingClient(int clientID, World *GameWorld)
 
 			return;
 		}
+		else
+		{
+			removeClient(clientID, "Invalid connection");
+		}
 
 		bytes = NET_ReadFromStreamSocket(socket, &packet, sizeof(NetworkPacket));
 	}
@@ -1382,7 +1386,8 @@ bool receiveClientData(int index, World *GameWorld)
 			} break;
 
 		default:
-			break;
+			removeClient(index, "Invalid Packet");
+			return false;
 		}
 
 		packetsRead++;
@@ -1608,7 +1613,8 @@ bool receiveServerData(World *GameWorld)
 			} break;
 
 		default:
-			break;
+			disconnectWithMessage("Invalid Packet from Server");
+			return false;
 		}
 
 		packetsRead++;
@@ -1760,7 +1766,7 @@ bool processSetupPacket(NetworkPacket *packet, World *GameWorld)
 
 	// tell server your username (and give password if necessary)
 	NetworkPacket clientEntrance = {0};
-	clientEntrance.type = PACKET_CLIENT_ENTRANCE;
+	clientEntrance.type = PACKET_OBJECT_ADDED;
 	clientEntrance.tickSent = TickNumber();
 	strcpy(clientEntrance.data.clientInfo.clientUsername, getUsername(Networking.clientID));
 	LemonStrncpy(clientEntrance.data.clientInfo.password, passwordAttempt, MAX_LEN);
