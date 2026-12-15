@@ -108,6 +108,8 @@ void RemoveObjectDebugTexts(void);
 
 void RemoveAttachedTexts(Object *input, World *GameWorld);
 
+void SetAttachedTextsLayer(Object *input, World *GameWorld);
+
 
 
 void closeFont(Font *input, TextSystem *system);

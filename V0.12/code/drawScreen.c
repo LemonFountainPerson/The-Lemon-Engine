@@ -757,17 +757,18 @@ void RenderTextElements(Camera renderCamera, World *GameWorld, SDL_Renderer *Scr
     // render console
 	if (DebugSettings.consoleOpen)
 	{
+		Camera hudCamera;
+		SetCameraToHUD(&hudCamera);
 		SDL_SetRenderLogicalPresentation(Screen, ScreenData.screenWidth, ScreenData.screenHeight, SDL_LOGICAL_PRESENTATION_STRETCH);
 		renderConsole(GameWorld, Screen);	
-		RenderText(&DebugSettings.ConsoleText[0], NULL, renderCamera, Screen);
-		RenderText(&DebugSettings.ConsoleText[1], NULL, renderCamera, Screen);
+		RenderText(&DebugSettings.ConsoleText[0], NULL, hudCamera, Screen);
+		RenderText(&DebugSettings.ConsoleText[1], NULL, hudCamera, Screen);
 		SDL_SetRenderLogicalPresentation(Screen, renderCamera.width, renderCamera.height, SDL_LOGICAL_PRESENTATION_STRETCH);
 	}
 
     return;
 }
 
-// to do: fix text rendering
 void RenderText(Text *input, TextSystem *system, Camera inputCamera, SDL_Renderer *Screen)
 {
 	if (input->text == NULL)
@@ -806,48 +807,38 @@ void RenderText(Text *input, TextSystem *system, Camera inputCamera, SDL_Rendere
 		correctedX += xPos;
 		correctedY -= yPos;
 
+		// this code and comment is no longer relevant!
+		// bool objCamRelative = (getDisplayLayer(obj) != HUD);
 
-		if (getDisplayLayer(obj) == HUD)
-		{
-			input->CameraRelative = false;
+		// // when the object changes from HUD to another layer, there will be a frame where the text will disappear to hide incorrect placement 
+		// // WHY? because the RenderText function takes in a camera to render relative to for performance
+		// // the other way around can be patched before rendering here by just setting the camera copy given to HUD, but the other way around is impossible
+		// // ideally, this case should never trigger, as objects generally don't need to switch layers like this and its more unlikely that this object has text attached
+		// if (objCamRelative != input->CameraRelative)
+		// {
+		// 	input->CameraRelative = objCamRelative;
 
-			if (RenderSettings.drawHUD == 0)
-			{
-				return;
-			}
-		}
-		else
-		{	
-			input->CameraRelative = true;
-		}
+		// 	if (objCamRelative)
+		// 	{
+		// 		return;
+		// 	}
+		// 	else
+		// 	{
+		// 		SetCameraToHUD(&inputCamera);
+		// 	}			
+		// }
 	}
 
-	if (input->CameraRelative)
+	correctedX -= inputCamera.CameraX;
+	correctedY += inputCamera.CameraY;
+
+	correctedX += (inputCamera.width / 2);
+	correctedY += (inputCamera.height / 2);
+
+	if (correctedX < -inputCamera.width || correctedY < -inputCamera.height || correctedX > inputCamera.width || correctedY > inputCamera.height)
 	{
-		correctedX -= inputCamera.CameraX;
-		correctedY += inputCamera.CameraY;
-
-		correctedX += (inputCamera.width / 2);
-		correctedY += (inputCamera.height / 2);
-
-		if (correctedX < -inputCamera.width || correctedY < -inputCamera.height || correctedX > inputCamera.width || correctedY > inputCamera.height)
-		{
-			return;
-		}
-
-		SDL_SetRenderScale(Screen, (float)ScreenData.HUDWidth/(float)inputCamera.width, (float)ScreenData.HUDHeight/(float)inputCamera.height);
+		return;
 	}
-	else
-	{
-		correctedX += (ScreenData.HUDWidth / 2);
-		correctedY += (ScreenData.HUDHeight / 2);
-
-		if (correctedX < -ScreenData.HUDWidth || correctedY < -ScreenData.HUDHeight || correctedX > ScreenData.HUDWidth || correctedY > ScreenData.HUDHeight)
-		{
-			return;
-		}
-	}
-
 
 	correctedX *= ScreenData.TextXRatio;
 	correctedY *= ScreenData.TextYRatio;
@@ -873,11 +864,6 @@ void RenderText(Text *input, TextSystem *system, Camera inputCamera, SDL_Rendere
 		SDL_RenderFillRect(Screen, &box);                                                            
 	}
 
-	if (input->CameraRelative)
-	{
-		SDL_SetRenderScale(Screen, 1.0, 1.0);
-	}
-
 	return;
 }
 
@@ -891,9 +877,30 @@ void RenderTextSystem(TextSystem *system, Camera inputCamera, SDL_Renderer *Scre
 	SDL_SetRenderLogicalPresentation(Screen, ScreenData.screenWidth, ScreenData.screenHeight, SDL_LOGICAL_PRESENTATION_STRETCH);
 	Text *array = system->texts; 
 
+	Camera hudCamera;
+	SetCameraToHUD(&hudCamera);
+
 	for (int i = 0; i < MAX_TEXTS; i++)
 	{ 
-		RenderText(&array[i], system, inputCamera, Screen);
+		if (array[i].text != NULL)
+		{
+			Object *obj = array[i].attachedObject.obj;
+			if (obj != NULL)
+			{
+				array[i].CameraRelative = (getDisplayLayer(obj) != HUD);
+			}
+
+			if (array[i].CameraRelative)
+			{
+				SDL_SetRenderScale(Screen, (float)ScreenData.HUDWidth/(float)inputCamera.width, (float)ScreenData.HUDHeight/(float)inputCamera.height);
+				RenderText(&array[i], system, inputCamera, Screen);
+				SDL_SetRenderScale(Screen, 1.0, 1.0);
+			}
+			else if (RenderSettings.drawHUD == 1)
+			{
+				RenderText(&array[i], system, hudCamera, Screen);
+			}
+		}
 	}
 
 	SDL_SetRenderLogicalPresentation(Screen, inputCamera.width, inputCamera.height, SDL_LOGICAL_PRESENTATION_STRETCH);

@@ -1379,7 +1379,6 @@ Text* AddTextWithFont(const char textPhrase[], float xPos, float yPos, const cha
     newText->xPos = xPos;
     newText->yPos = yPos + height;
 
-    newText->CameraRelative = false;
     ClearObjectReference(&newText->attachedObject);
     newText->usedFont = renderFont;
     newText->name[0] = '\0';
@@ -1434,6 +1433,8 @@ void AttachTextToObject(Text *input, Object *obj)
 
 	SetObjectReference(&input->attachedObject, obj);
 
+	input->CameraRelative = (getDisplayLayer(obj) != HUD);
+
 	return;
 }
 
@@ -1451,6 +1452,8 @@ void AttachTextWithNameToObject(const char name[], Object *input, World *GameWor
 		if (strcmp(name, list[i].name) == 0)
 		{
 			SetObjectReference(&list[i].attachedObject, input);
+
+			list[i].CameraRelative = (getDisplayLayer(input) != HUD);
 
 			return;
 		}
@@ -1719,7 +1722,7 @@ void RemoveObjectDebugTexts(void)
 	return;
 }
 
-void removeAttachedTexts(Object *input, World *GameWorld)
+void RemoveAttachedTexts(Object *input, World *GameWorld)
 {
 	if (input == NULL || GameWorld == NULL)
 	{
