@@ -1110,6 +1110,7 @@ void handlePendingClient(int clientID, World *GameWorld)
 		else
 		{
 			removeClient(clientID, "Invalid connection");
+			return;
 		}
 
 		bytes = NET_ReadFromStreamSocket(socket, &packet, sizeof(NetworkPacket));
@@ -1882,7 +1883,7 @@ void updateServerFlag(GameFlag *input)
 
 void sendCameraPositionToServer(World *GameWorld)
 {
-	if (Networking.myClient == NULL)
+	if (Networking.myClient == NULL || Networking.clientID == AWAITING_CLIENT_ID)
 	{
 		return;
 	}
