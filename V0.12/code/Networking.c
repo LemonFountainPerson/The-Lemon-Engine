@@ -1766,7 +1766,7 @@ bool processSetupPacket(NetworkPacket *packet, World *GameWorld)
 
 	// tell server your username (and give password if necessary)
 	NetworkPacket clientEntrance = {0};
-	clientEntrance.type = PACKET_OBJECT_ADDED;
+	clientEntrance.type = PACKET_CLIENT_ENTRANCE;
 	clientEntrance.tickSent = TickNumber();
 	strcpy(clientEntrance.data.clientInfo.clientUsername, getUsername(Networking.clientID));
 	LemonStrncpy(clientEntrance.data.clientInfo.password, passwordAttempt, MAX_LEN);
