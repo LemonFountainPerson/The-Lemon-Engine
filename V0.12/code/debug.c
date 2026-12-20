@@ -204,11 +204,11 @@ void DisplayDebugInfo(Camera renderCamera, World *GameWorld, SDL_Renderer *Scree
 	{
 		if (DebugSettings.PauseEngine == 1)
 		{
-			LemonStrncpy(text, "Engine Pause Status: Paused", DEBUG_TEXT_MAX_LENGTH);
+			CopyString(text, "Engine Pause Status: Paused", DEBUG_TEXT_MAX_LENGTH);
 		}
 		else
 		{
-			LemonStrncpy(text, "Engine Pause Status: Unpaused", DEBUG_TEXT_MAX_LENGTH);
+			CopyString(text, "Engine Pause Status: Unpaused", DEBUG_TEXT_MAX_LENGTH);
 		}
 
 		snprintf(text + strlen(text), DEBUG_TEXT_MAX_LENGTH - strlen(text), "\nObject Count: %d\n level: %d\nGame Pause: %d    Game State: %d\nCutscene: '%s'    Events Pending: %d\nMouse x: %f  Mouse y: %f", 

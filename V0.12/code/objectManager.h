@@ -121,17 +121,6 @@ bool IsHurt(Object *input, World *GameWorld);
 int GetCurrentHealth(Object *input, World *GameWorld);
 
 
-ParryAbility* addParryAbility(Object *input, int cooldown, int parryLength, World *GameWorld);
-
-bool isParrying(Object *input, World *GameWorld);
-
-bool ifParryingThenHitParry(Object *input, World *GameWorld);
-
-bool hitParry(Object *input, World *GameWorld);
-
-bool activateParry(Object *input, World *GameWorld);
-
-
 HurtBox* addHurtBox(Object *input, Object *owner, int damage, int lifetime, bool piercing, bool attachToOwner, Rectangle2D rect, World *GameWorld);
 
 void ApplyKnockBack(float force, double direction, Object *target);

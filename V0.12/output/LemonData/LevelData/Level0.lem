@@ -21,6 +21,8 @@ LVFLAG:	SETBG,	1, 1
 # LVFLAG: TriggerGameEvent, 400, 0, 64, 256, "Play Sound", { string "path" = "Objects/DoorOpen.mp3", float "volume" = 1.0, int "channel" = 2, triggerOnce = false }
 
 
-GameEvent: "Console Command" { String "command" = "cutscene play scene9" }
+GameEvent: "Console Command" { String "command" = "bind \"P\" \"openserver test\"" }
+GameEvent: "Console Command" { String "command" = "bind \"L\" \"connect test\"" }
+
 
 ENDFILE

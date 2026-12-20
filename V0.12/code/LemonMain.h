@@ -129,11 +129,15 @@ EXPORT void StringToUpper(char input[], int capacity);
 
 EXPORT void StringToLower(char input[], int capacity);
 
-EXPORT int LemonStrncpy(char dest[], const char source[], int capacity);
+EXPORT int CopyString(char dest[], const char source[], int capacity);
 
-EXPORT int LemonStrcat(char dest[], const char attach[], int capacity);
+EXPORT int StringCat(char dest[], const char attach[], int capacity);
 
 EXPORT void RemoveChar(char string[], char remove, int capacity);
+
+EXPORT bool InvalidCharcter(char input);
+
+EXPORT int CopyStringSafe(char dest[], const char source[], int capacity);
 
 EXPORT bool StringEquals(const char *first, const char *second);
 

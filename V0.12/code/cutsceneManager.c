@@ -63,7 +63,7 @@ int initialiseCutscene(const char name[], World *GameWorld)
 		}
 	}
 
-	LemonStrncpy(GameWorld->SceneManager.CurrentCutscene, name, CUTSCENE_NAME_MAX);
+	CopyString(GameWorld->SceneManager.CurrentCutscene, name, CUTSCENE_NAME_MAX);
 
 	UpdateCutscene(GameWorld);
 
@@ -791,7 +791,7 @@ SceneAction* loadSceneAction(char inputString[MAX_LEN], World *GameWorld, LemonF
 			return setFlagToFlag(index, otherIndex, GameWorld);
 		}
 	}
-	else if (strcmp(inputString, "IF:") == 0)
+	else if (strcmp(inputString, "IF:") == 0 || StringEquals(inputString, "IF"))
 	{
 		SceneAction *ifStatement = createSceneAction(SCENE_IF_STATEMENT, &GameWorld->SceneManager);
 
@@ -1268,7 +1268,7 @@ SceneAction* SceneAction_SwitchCutscene(char sceneName[], World *GameWorld)
 		return NULL;
 	}
 
-	LemonStrncpy(newAction->ActionData.SceneName, sceneName, CUTSCENE_NAME_MAX);
+	CopyString(newAction->ActionData.SceneName, sceneName, CUTSCENE_NAME_MAX);
 
 	return newAction;
 }
@@ -1491,7 +1491,7 @@ SceneAction* AnimateActor(char objName[], const char animName[], int loopCount, 
 
 	ActorAnimation *animate = &newAction->ActionData.animate;
 	InitialiseObjectCache(&animate->actor, objName);
-	LemonStrncpy(animate->animationName, animName, ANIMATION_NAME_LENGTH);
+	CopyString(animate->animationName, animName, ANIMATION_NAME_LENGTH);
 	animate->loopCount = loopCount;
 
 	return newAction;
@@ -1512,7 +1512,7 @@ SceneAction* AnimateActorAndWait(char objName[], const char animName[], int loop
 
 	ActorAnimation *animate = &newAction->ActionData.animate;
 	InitialiseObjectCache(&animate->actor, objName);
-	LemonStrncpy(animate->animationName, animName, ANIMATION_NAME_LENGTH);
+	CopyString(animate->animationName, animName, ANIMATION_NAME_LENGTH);
 	animate->loopCount = loopCount;
 
 	return newAction;
@@ -1532,7 +1532,7 @@ SceneAction* SwitchActorSprite(char objName[], const char spriteName[], World *G
 	}
 
 	InitialiseObjectCache(&newAction->ActionData.sprite.actor, objName);
-	LemonStrncpy(newAction->ActionData.sprite.spriteName, spriteName, SPRITE_NAME_LENGTH);
+	CopyString(newAction->ActionData.sprite.spriteName, spriteName, SPRITE_NAME_LENGTH);
 
 	return newAction;
 }

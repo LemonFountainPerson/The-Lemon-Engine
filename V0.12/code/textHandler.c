@@ -167,6 +167,7 @@ void InputTyping(const char input[], TypedInput *dest)
 
 	char *output = dest->string;
 
+	output[TYPED_INPUT_MAX_LEN - 1] = '\0';
 	int prevLength = strlen(output);
 	dest->index = clamp(dest->index, 0, TYPED_INPUT_MAX_LEN - 1);
 
@@ -184,12 +185,10 @@ void InputTyping(const char input[], TypedInput *dest)
 	
 	int bytesAvailable = TYPED_INPUT_MAX_LEN - prevLength - 1;
 
-	int copiedLetters = LemonStrncpy(output + dest->index, input, bytesAvailable);
-	strcat(output, buffer);
+	int copiedLetters = CopyStringSafe(output + dest->index, input, bytesAvailable);
+	StringCat(output, buffer, TYPED_INPUT_MAX_LEN);
 
 	dest->index += copiedLetters;
-
-	output[TYPED_INPUT_MAX_LEN - 1] = '\0';
 
 	if (TextSettings.typingText != NULL)
 	{
@@ -380,12 +379,12 @@ TextBox* SayText(const char inputPhrase[], const char Portrait[], TextPreset pre
 	TextBox *newText = &newAction->ActionData.sceneText;
 
 	memset(newText->textPhrase, 0, MAX_TEXT_LENGTH);
-	LemonStrncpy(newText->textPhrase, inputPhrase, MAX_TEXT_LENGTH);
+	CopyString(newText->textPhrase, inputPhrase, MAX_TEXT_LENGTH);
 
 	newText->Portrait[0] = '\0';
 	if (Portrait != NULL)
 	{
-		LemonStrncpy(newText->Portrait, Portrait, SPRITE_NAME_LENGTH);
+		CopyString(newText->Portrait, Portrait, SPRITE_NAME_LENGTH);
 	}
 	
 	memset(newText->voice, 0, MAX_LEN);
@@ -543,7 +542,7 @@ bool AddTextOption(TextBox *input, const char optionText[], GameEvent *event, Wo
 	optionData->optionTriggers = list;
 	optionData->numberOfOptions++;
 	removeEventToTriggerLater(event, &list[index], GameWorld);	
-	LemonStrncpy(optionData->optionNames[index], optionText, OPTION_TEXT_MAX_LEN);
+	CopyString(optionData->optionNames[index], optionText, OPTION_TEXT_MAX_LEN);
 
 	return true;
 }
@@ -1563,7 +1562,7 @@ void SetTextName(Text *input, const char name[])
 {
 	if (input != NULL && input->text != NULL)
 	{
-		LemonStrncpy(input->name, name, TEXT_NAME_MAX_LEN);
+		CopyStringSafe(input->name, name, TEXT_NAME_MAX_LEN);
 	}
 	
 	return;
@@ -1799,11 +1798,11 @@ Font* loadFont(const char *desiredFont, const char *newName, TextSystem *system)
 	}
 	
 	char fontName[PATH_MAX_LEN] = FONT_ROOT;
-	LemonStrcat(fontName, desiredFont, PATH_MAX_LEN);
+	StringCat(fontName, desiredFont, PATH_MAX_LEN);
 
 	if (fontName[strlen(fontName) - 4] != '.')
 	{
-		LemonStrcat(fontName, ".ttf", PATH_MAX_LEN);
+		StringCat(fontName, ".ttf", PATH_MAX_LEN);
 	}
 
 	newFont->font = TTF_OpenFont(fontName, TextSettings.defaultTextPointSize);

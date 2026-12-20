@@ -38,7 +38,7 @@ SoundInstance* PlaySound(const char fileName[], float volume, ChannelName channe
 		return NULL;
 	}
 
-	LemonStrncpy(newSound->name, fileName, MAX_LEN);
+	CopyStringSafe(newSound->name, fileName, MAX_LEN);
 	newSound->volume = volume;
 	newSound->channel = channel;
 
@@ -136,12 +136,12 @@ long getFileSize(const char path[])
 void findSoundFile(const char fileName[], char path[PATH_MAX_LEN])
 {
 	// Must load audio - Construct audio file path
-	int pathLength = LemonStrncpy(path, SOUND_ROOT, PATH_MAX_LEN);
-	pathLength = LemonStrcat(path, fileName, PATH_MAX_LEN - pathLength);
+	int pathLength = CopyStringSafe(path, SOUND_ROOT, PATH_MAX_LEN);
+	pathLength = StringCat(path, fileName, PATH_MAX_LEN - pathLength);
 
 	if (!pathHasExtension(path, pathLength))
 	{
-		LemonStrcat(path, ".wav", PATH_MAX_LEN - pathLength);
+		StringCat(path, ".wav", PATH_MAX_LEN - pathLength);
 	}
 
 	return;
@@ -186,7 +186,7 @@ void cacheAudio(MIX_Audio *loadedAudio, const char fileName[])
 		MIX_DestroyAudio(list[index].data);
 	}
 
-	LemonStrncpy(list[index].name, fileName, MAX_LEN);
+	CopyString(list[index].name, fileName, MAX_LEN);
 	list[index].data = loadedAudio;
 
 	SDL_UnlockMutex(cacheLock);

@@ -1,6 +1,8 @@
 #ifndef DATA_DEFINED
 #define DATA_DEFINED
 
+typedef Uint8 Letter; 
+
 typedef struct World World;
 
 typedef enum FunctionResult 
@@ -850,17 +852,6 @@ typedef struct ObjectHealth
 	Object *hitbox;
 } ObjectHealth;
 
-typedef struct ParryAbility
-{
-	float damageBoost;
-	int boostDuration;
-	Uint64 boostEndTick;
-
-	int parryLength;
-	int cooldown;
-	Uint64 parryEndTick;
-} ParryAbility;
-
 typedef struct HurtBox
 {
 	GroupType group;
@@ -992,7 +983,6 @@ typedef struct ObjectNetworking
 typedef union ComponentType
 {
 	ObjectHealth ObjectHealth;
-	ParryAbility ParryAbility;
 	HurtBox HurtBox;
 	TileMap TileMap;
 	Polygon Polygon;
@@ -1017,7 +1007,6 @@ typedef struct ComponentList
 typedef struct ComponentData
 {
 	ComponentList ObjectHealth;
-	ComponentList ParryAbility;
 	ComponentList HurtBox;
 	ComponentList TileMap;
 	ComponentList Polygon;
@@ -1521,7 +1510,9 @@ typedef struct World
 
 typedef enum PacketType
 {
+	PACKET_CLIENT_SETUP,
 	PACKET_SERVER_SETUP,
+	PACKET_CLIENT_KEY,
 	PACKET_CLIENT_ENTRANCE,
 	PACKET_CLIENT_WELCOME,
 	PACKET_CLIENT_JOINED,
@@ -1603,12 +1594,49 @@ typedef struct TrackedObjectDeletion
 	int deletedID;
 } TrackedObjectDeletion;
 
+// first msg sent to server when connecting
+typedef struct ClientSetup
+{
+	char setupString[SETUP_STRING_LENGTH];
+	int trackedObjectCapacity;
+} ClientSetup;
+
+typedef struct NetworkKey
+{
+	Uint64 chunk[NETWORK_KEY_SIZE];
+} NetworkKey;
+
+// response to client setup
+typedef struct ServerSetup
+{
+	char setupString[SETUP_STRING_LENGTH];
+	int trackedObjectCapacity;
+
+	bool passwordRequired;
+	NetworkKey serverPublicKey;
+	NetworkKey generator;
+	NetworkKey modulus;
+} ServerSetup;
+
+// response to server setup
+typedef struct ClientEntrance
+{
+	char password[MAX_LEN];
+	char clientUsername[MAX_LEN];
+} ClientEntrance;
+
+// response to client entrance
+typedef struct ClientWelcome
+{
+	int assignedClientID;
+	int level;
+	int tickRate;
+} ClientWelcome;
+
 typedef struct ClientData
 {
 	int clientID;
 	char clientUsername[MAX_LEN];
-
-	char password[MAX_LEN];
 } ClientData;
 
 typedef struct DisconnectData
@@ -1617,40 +1645,26 @@ typedef struct DisconnectData
 	char reason[MAX_LEN];
 } DisconnectData;
 
-typedef struct ServerSetup
-{
-	char setupString[MAX_LEN];
-	int assignedClientID;
-	bool passwordRequired;
-	Uint64 publicKey;
-
-	int trackedObjectCapacity;
-	int tickRate;
-} ServerSetup;
-
-// sent to client when connection is accepted
-typedef struct ClientWelcome
-{
-	int level;
-} ClientWelcome;
-
 typedef struct NetworkCommand
 {
-	char command[MAX_LEN];
+	char command[CONSOLE_COMMAND_LEN];
 	char arguments[TYPED_INPUT_MAX_LEN];
 } NetworkCommand;
 
 typedef struct NetworkVariable
 {
-	char name[MAX_LEN];
+	char name[CONSOLE_COMMAND_LEN];
 	char value[CONVAR_VALUE_LEN];
 } NetworkVariable;
 
 typedef union PacketData
 {
+	ClientSetup clientSetup;
 	ServerSetup setup;
-	ClientData clientInfo;
+	NetworkKey clientPublicKey;
+	ClientEntrance clientEnter;
 	ClientWelcome welcome;
+	ClientData clientInfo;
 	Position2D campos;
 	NetworkVariable convar;
 	NetworkCommand command;
@@ -1666,6 +1680,8 @@ typedef union PacketData
 
 typedef struct NetworkPacket
 {
+	Uint64 padding;	// used for encryption
+
 	PacketType type;
 	PacketData data;
 	Uint64 tickSent;
@@ -1711,7 +1727,9 @@ typedef enum ClientID
 typedef enum ClientState
 {
 	CLIENT_STATE_DISCONNECTED,
-	CLIENT_STATE_PENDING,
+	CLIENT_STATE_START,
+	CLIENT_STATE_AWAITING_KEY,
+	CLIENT_STATE_SECURED,
 	CLIENT_STATE_JOINED,
 	CLIENT_STATE_LEAVING
 } ClientState;
@@ -1726,6 +1744,9 @@ typedef struct ClientSlot
 {
 	char username[MAX_LEN];
 	NET_StreamSocket *socket;
+	NetworkKey key;
+	NetworkKey p;
+
 	PacketBuffer packetBuffer;
 	ClientState State;
 	float Timer;
@@ -1751,7 +1772,7 @@ typedef struct NetworkData
 
 	float timeElapsed;
 	
-	char setUpString[MESSAGE_LENGTH];
+	char setUpString[SETUP_STRING_LENGTH];
 
 	Uint16 serverPort;
 	NET_Address *serverAddress;
@@ -1764,7 +1785,6 @@ typedef struct NetworkData
 	Sint16 TrackedIDs[MAX_TRACKED_OBJECTS];
 	int TrackedObjectCount;
 
-	// data if app is server
 	NET_Server *Server;
 	ClientSlot Clients[MAX_CLIENTS];
 	LargePacketBuffer *streamedData;
@@ -1773,9 +1793,6 @@ typedef struct NetworkData
 	NET_Address *blockedIPs[MAX_BLOCKED_CLIENTS];
 	int blockedIndex;
 	char serverPassword[MAX_LEN];
-	
-	// data if app is client
-	NET_StreamSocket *myClient;
 } NetworkData;
 
 
@@ -1915,8 +1932,8 @@ typedef FuncResult (*ConsoleCommandFunction)(LemonFile *, World *);
 
 typedef struct ConsoleCommand
 {
-	char name[MAX_LEN];
-	char helpString[CONSOLE_HELP_MAX_LEN];
+	char name[CONSOLE_COMMAND_LEN];
+	char helpString[CONSOLE_HELP_LEN];
 	ConsoleFlag flags;
 
 	char formatString[MAX_LEN];
@@ -1942,8 +1959,8 @@ typedef union ConsoleVariableData
 typedef struct ConsoleVariable
 {
 	int nameLength;
-	char name[MAX_LEN];
-	char helpString[CONSOLE_HELP_MAX_LEN];
+	char name[CONSOLE_COMMAND_LEN];
+	char helpString[CONSOLE_HELP_LEN];
 	ConsoleFlag flags;
 
 	ConsoleVariableData value;

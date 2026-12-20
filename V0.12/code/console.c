@@ -96,7 +96,7 @@ bool AddCustomBinding(LemonKey key, const char command[], CustomBindings *set)
 		}
 	}
 
-	LemonStrncpy(newBinding->command, command, MESSAGE_LENGTH);
+	CopyString(newBinding->command, command, MESSAGE_LENGTH);
 	newBinding->key = key;
 
 	return true;
@@ -474,10 +474,10 @@ ConsoleVariable* NewConsoleVariable(const char name[], const char helpString[], 
 		return NULL;
 	}
 
-	LemonStrncpy(variable->name, name, MAX_LEN);
-	StringToLower(variable->name, MAX_LEN);
+	CopyString(variable->name, name, CONSOLE_COMMAND_LEN);
+	StringToLower(variable->name, CONSOLE_COMMAND_LEN);
 	variable->nameLength = strlen(variable->name);
-	LemonStrncpy(variable->helpString, helpString, CONSOLE_HELP_MAX_LEN);
+	CopyString(variable->helpString, helpString, CONSOLE_HELP_LEN);
 	variable->valueType = valueType;
 
 	SetConsoleVariable(variable, value);
@@ -550,7 +550,7 @@ void SetConsoleVariable(ConsoleVariable *variable, const char value[])
 		break;
 
 	default:
-		LemonStrncpy(variable->value.string, value, CONVAR_VALUE_LEN);
+		CopyStringSafe(variable->value.string, value, CONVAR_VALUE_LEN);
 		break;
 	}
 
@@ -673,7 +673,7 @@ const char* ConVarValueToString(ConsoleVariable *variable, char result[CONVAR_VA
 		break;
 
 	default:
-		LemonStrncpy(result, variable->value.string, CONVAR_VALUE_LEN);
+		CopyString(result, variable->value.string, CONVAR_VALUE_LEN);
 		return variable->value.string;
 	}
 
@@ -898,14 +898,19 @@ FuncResult ConsoleCommand_Connect(LemonFile *input, World *GameWorld)
 	char address[TYPED_INPUT_MAX_LEN] = {0};
 	getNextArg(input, address, TYPED_INPUT_MAX_LEN);
 
+	Uint16 portNumber = (Uint16)getNextArgInt(input);
+
+	char password[CONVAR_VALUE_LEN] = {0};
+	getNextArg(input, password, CONVAR_VALUE_LEN);
+
+	SetConVarNamed("net_password", password);
+
 	if (strcmp(address, "test") == 0)
 	{
 		connect("127.0.0.1", 2000);
 
 		return LEMON_SUCCESS;
 	}
-
-	Uint16 portNumber = (Uint16)getNextArgInt(input);
 
 	connect(address, portNumber);
 
@@ -957,16 +962,6 @@ FuncResult ConsoleCommand_ResetBlacklist(LemonFile *input, World *GameWorld)
 	return LEMON_SUCCESS;
 }
 
-FuncResult ConsoleCommand_ServerPassword(LemonFile *input, World *GameWorld)
-{
-	char arg[TYPED_INPUT_MAX_LEN];
-	getNextArg(input, arg, TYPED_INPUT_MAX_LEN);
-	sendServerPassword(arg);
-
-	return LEMON_SUCCESS;
-}
-
-
 FuncResult ConsoleCommand_SetUsername(LemonFile *input, World *GameWorld)
 {
 	char arg[TYPED_INPUT_MAX_LEN];
@@ -975,24 +970,6 @@ FuncResult ConsoleCommand_SetUsername(LemonFile *input, World *GameWorld)
 
 	return LEMON_SUCCESS;
 }
-
-// convar
-// FuncResult ConsoleCommand_SetNetworkUpdateRate(LemonFile *input, World *GameWorld)
-// {
-// 	float time = fClamp(getNextArgFloat(input), 0.001, 1.0);
-// 	Networking.secondsBetweenUpdates = time;
-
-// 	return LEMON_SUCCESS;
-// }
-
-// convar
-// FuncResult ConsoleCommand_SetTimeOut(LemonFile *input, World *GameWorld)
-// {
-// 	Networking.connectionTimeout = fClamp(getNextArgFloat(input), 0.1, 60.0);
-
-// 	return LEMON_SUCCESS;
-// }
-
 
 FuncResult ConsoleCommand_Fullscreen(LemonFile *input, World *GameWorld)
 {
@@ -2075,15 +2052,13 @@ void createConsoleCommands(ConsoleCommand commandList[MAX_CONSOLE_COMMANDS])
 
 	NEWCOMMAND(CloseServer, "close server if one is open", "CloseServer", CONFLAG_NONE);
 	
-	NEWCOMMAND(Connect, "connect to a remote server", "connect [address] [port]", CONFLAG_NONE);
+	NEWCOMMAND(Connect, "connect to a remote server", "connect [address] [port] [password]", CONFLAG_NONE);
 
 	NEWCOMMAND(Disconnect, "disconnect from server if connected", "disconnect", CONFLAG_NONE);
 
 	NEWCOMMAND(Kick, "Kick a client from your server (server only)", "kick [username]", CONFLAG_NONE);
 
 	NEWCOMMAND(ResetBlacklist, "reset server blacklist to allow previously banned clients to re-join", "resetblacklist", CONFLAG_SERVER_SIDE);
-	
-	NEWCOMMAND(ServerPassword, "Input a password to join a server", "serverpassword [password]", CONFLAG_NONE);
 
 	NEWCOMMAND(SetUsername, "set your own username", "setusername [name]", CONFLAG_NONE);
 	

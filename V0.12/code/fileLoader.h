@@ -18,7 +18,7 @@ void decodeLEMFile(char *input, int size);
 
 bool pathHasExtension(const char path[], int length);
 
-bool RemoveComments(char **input, int *sizePtr, bool reallocate);
+bool RemoveInvalidData(char **input, int *sizePtr, bool reallocate);
 
 int logLevel(World *GameWorld);
 

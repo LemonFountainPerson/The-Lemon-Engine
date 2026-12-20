@@ -215,7 +215,6 @@ int InitialiseUIElement(Object *UIElement, World *GameWorld)
 
 	case MOUSE_CURSOR:
 		SwitchSpriteByName("MouseCursor", USE_CURRENT_SPRITESET, getDisplay(UIElement));
-		setDisplayLayer(UIElement, FRONT_LAYER);
 		UIElement->ObjectBox.solid = SOLID;
 		UIElement->ObjectBox.xSize = 64;
 		UIElement->ObjectBox.ySize = 64;

@@ -3,7 +3,7 @@ StaticScene: false  	# decides whether the game pauses for the cutscene
 SetCameraMode: 2    	# Sets camera mode to free roam so that it is not tied to player
 SetCameraPos: 1500 1200
 
-if (CurrentLevel() != 1)
+if: (CurrentLevel() != 1)
 {
 	EndCutscene
 }
@@ -31,7 +31,7 @@ Repeat: 25
 	moveActorY: "Mysterious block" 3
 }
 
-RepeatWhile: (Object.Exists("Mysterious block")) and (GameFlag("hell") < 1) and (Example("JAJAJAJ") > 01991919)
+RepeatWhile: (Object.Exists("Mysterious block"))
 {
 	moveActorX: "Mysterious block" 1
 }
@@ -39,9 +39,6 @@ RepeatWhile: (Object.Exists("Mysterious block")) and (GameFlag("hell") < 1) and 
 
 TriggerGameEvent: "Chat Message"             { String: "message" = "This is my message. Hello World!"
 						Integer: "speaker" = 0 }
-
-
-ENDFILE
 
 
 SayTextOption: "A Test cutscene from a FILE? HUH!?"	NO_PORTRAIT  2  

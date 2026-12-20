@@ -89,7 +89,7 @@ SpriteSet* loadSpriteSetFromFile(const char FileName[], SpriteSetList *setList, 
 					if (StringEquals(argBuffer, "setname"))
 					{
 						getNextArg(&file, argBuffer, MAX_LEN);
-						LemonStrncpy(loaded->name, argBuffer, MAX_LEN);
+						CopyString(loaded->name, argBuffer, MAX_LEN);
 					}
 					else if (StringEquals(argBuffer, "pixelmode"))
 					{
@@ -632,7 +632,7 @@ Animation* initialiseNewAnimation(const char animationName[], float frameRate, S
 
 	newAnimation->animationID = i;
 	memset(newAnimation->name, 0, MAX_LEN);
-	LemonStrncpy(newAnimation->name, animationName, MAX_LEN);
+	CopyStringSafe(newAnimation->name, animationName, MAX_LEN);
 
 	return newAnimation;
 }
@@ -803,7 +803,7 @@ int loadTileSetBackground(const char *name, int spriteSet, BackgroundData *bg)
 	}
 
 	char fileName[MAX_LEN] = {0};
-	LemonStrncpy(fileName, name, MAX_LEN - 4);
+	CopyStringSafe(fileName, name, MAX_LEN - 4);
 	strcat(fileName, ".txt");
 
 	LemonFile loadedFile;

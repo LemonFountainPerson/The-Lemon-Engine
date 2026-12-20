@@ -81,6 +81,9 @@ transmitted safely across the network in a way the receiver can understand.
 
 - The default behaviour of the Pause menu now includes functionality for Disconnecting from a Server if connected to one, and closing a Server if hosting one.
 
+- Added basic Networking encryption using a Diffie-Hellman exchange a key that is then used for symmetric CBC-encryption. The key size can be modified in increments of
+64 bits via the constant NETWORK_KEY_SIZE in [config.h](V0.12/code/config.h), the default is 256 bit.
+
 
 ## Structure Changes
 
@@ -120,6 +123,8 @@ and makes commands use the same scripting syntax as LemonScript.
 
 - Animation function calls (such as [PlayAnimation()](Docs/Func_PlayAnimation.md)) now only require the name/index and the [DisplayData](Docs/Data_DisplayData.md).
 The loop count can be modified seperately with the [SetAnimationLoopCount()](Docs_Func_SetAnimationLoopCount.md) function.
+
+- Network Packet sending is now controlled via the [WritePacketToClient()](Docs/Func_WritePacketToClient.md) function, which handles encryption for you.
 
 
 ## Bug fixes/Improvements

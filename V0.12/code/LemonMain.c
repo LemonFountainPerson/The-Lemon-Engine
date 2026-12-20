@@ -94,17 +94,10 @@ int StartUpLemonEngine(void)
 
 	// Check for resource data access
 	FuncResult result = CheckResourceData();
-	if (result == MISSING_DATA)
+	if (result != LEMON_SUCCESS)
 	{
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Missing Data", 
 			"Missing Lemon resource data! \nPlease check that the LemonData folder is available and in the same directory as the executable.", ScreenData.Window);
-		return MISSING_DATA;
-	}
-
-	if (result == INVALID_DATA)
-	{
-		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Invalid Data", 
-			"Lemon Resource data is missing or corrupt! \nPlease re-install the program.", ScreenData.Window);
 		return MISSING_DATA;
 	}
 
@@ -156,7 +149,7 @@ int StartUpLemonEngine(void)
 		return LEMON_ERROR;
 	}
 
-	putConsole("SDL3 initialised!");
+	putConsole("SDL initialised!");
 
 
 	// initialise global data
@@ -910,7 +903,7 @@ ChatMessage* AddMessageToLog(const char msg[], int ID, MessageLog *history)
 	history->nextAvailable = modulo(history->nextAvailable, MESSAGE_LOG_COUNT);
 
 	ChatMessage *msgSlot = &list[history->nextAvailable];
-	LemonStrncpy(msgSlot->message, msg, MESSAGE_LENGTH);
+	CopyString(msgSlot->message, msg, MESSAGE_LENGTH);
 	msgSlot->tickSent = TickNumber();
 	msgSlot->speakerID = ID;
 
@@ -1148,12 +1141,12 @@ void AddMessageToChat(const char msg[], int ID, Uint64 tickSent)
 
 	if (username != NULL && username[0] != '\0')
 	{
-		LemonStrncpy(chatMsg, username, MESSAGE_LENGTH);
+		CopyString(chatMsg, username, MESSAGE_LENGTH);
 		strcat(chatMsg, ": ");
 	}
 
 	int length = strlen(chatMsg);
-	LemonStrncpy(chatMsg + length, msg, MESSAGE_LENGTH - length);
+	CopyString(chatMsg + length, msg, MESSAGE_LENGTH - length);
 
 	putConsole(chatMsg);
 
@@ -1193,9 +1186,17 @@ int SetCameraToHUD(Camera *inputCam)
 		return MISSING_DATA;
 	}
 
-	ResetCamera(inputCam);
+	inputCam->CameraX = 0;
+	inputCam->CameraY = 0;
+	inputCam->maxCameraX = 0.0;
+	inputCam->minCameraX = 0.0;
+	inputCam->maxCameraY = 0.0;
+	inputCam->minCameraY = 0.0;
 	inputCam->width = ScreenData.HUDWidth;
 	inputCam->height = ScreenData.HUDHeight;
+	inputCam->zoomX = 1.0;
+	inputCam->zoomY = 1.0;
+	inputCam->CameraMode = FREE_ROAM;
 
 	return LEMON_SUCCESS;
 }
@@ -1492,7 +1493,7 @@ void StringToLower(char input[], int capacity)
 	return;
 }
 
-int LemonStrncpy(char dest[], const char source[], int capacity)	// safer version of strncpy; always guarantees that string is null-terminated
+int CopyString(char dest[], const char source[], int capacity)
 {
 	if (capacity < 2 || source == NULL)
 	{
@@ -1511,7 +1512,7 @@ int LemonStrncpy(char dest[], const char source[], int capacity)	// safer versio
 	return i;
 }
 
-int LemonStrcat(char dest[], const char attach[], int capacity)
+int StringCat(char dest[], const char attach[], int capacity)
 {
 	if (capacity < 2)
 	{
@@ -1566,6 +1567,40 @@ void RemoveChar(char string[], char remove, int capacity)
 	string[newIndex] = '\0';
 
 	return;
+}
+
+// signed-ness independent way of ensuring that a character is not a control character other than newline
+bool InvalidCharcter(char input)
+{
+	return ((input & 0x80) == 0 && input != '\n' && input < 32);
+}
+
+// same as CopyString, but replaces all control characters with spaces
+int CopyStringSafe(char dest[], const char source[], int capacity)
+{
+	if (capacity < 2)
+	{
+		return 0;
+	}
+				
+	int i = 0;
+	while (source[i] != '\0' && i < capacity - 1)
+	{
+		if ((source[i] & 0x80) == 0 && source[i] < 32)
+		{
+			dest[i] = ' ';		
+		}
+		else
+		{
+			dest[i] = source[i];
+		}
+		
+		i++;
+	}
+
+	dest[i] = '\0';
+
+	return i;
 }
 
 bool StringEquals(const char *first, const char *second)

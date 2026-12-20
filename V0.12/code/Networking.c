@@ -2,6 +2,16 @@
 
 static int outgoing = 0;
 
+// isaac64 RNG should only be used by Networking, as it is often re-seeded for encryption (For regular game RNG use PickRandomIntBetween or PickRandomFloatBetween)
+void randinitTime(void);
+
+void randinit(NetworkKey seed);
+
+void isaac64(void);
+
+Uint64 rand64(void);
+
+
 void InitialiseNetworkData(void)
 {
 	Networking.connectMode = OFFLINE;
@@ -35,23 +45,12 @@ void InitialiseNetworkData(void)
 	}
 	Networking.blockedIndex = 0;
 
-	Networking.myClient = NULL;
-
 	strcpy(Networking.serverUsername, "Unnamed");
 	
 	memset(&Networking.NetworkEvents, 0, sizeof(GameEventManager));
 	resetTrackedObjects();
 
-	strcpy(Networking.setUpString, LEMON_VERSION);
-	if (DEBUG_MODE)
-	{
-		strcat(Networking.setUpString, "_DebugMode");
-	}
-
-	if (LEMON_NETWORKING_ENABLED)
-	{
-		randinit(time(NULL));
-	}
+	CopyString(Networking.setUpString, LEMON_VERSION, SETUP_STRING_LENGTH);
 
 	return;
 }
@@ -189,7 +188,6 @@ bool connect(const char ip[], Uint16 portNumber)
 		return false;
 	}
 
-	SetConVarNamed("net_password", "");
 	Networking.connectMode = CLIENT;
 	Networking.connectionStatus = CONNECT_STATE_RESOLVING_ADDRESS;
 	Networking.serverPort = portNumber;
@@ -205,21 +203,15 @@ void disconnect(void)
 		return;
 	}
 
+	CopyString(Networking.serverUsername, getMyUsername(), MAX_LEN);
+	Networking.clientID = NO_CLIENT_ID;
 	Networking.connectMode = OFFLINE;
 	Networking.connectionStatus = CONNECT_STATE_DISCONNECTED;
-	LemonStrncpy(Networking.serverUsername, getUsername(Networking.clientID), MAX_LEN);
-	Networking.clientID = NO_CLIENT_ID;
 
 	if (Networking.serverAddress != NULL)
 	{
 		NET_UnrefAddress(Networking.serverAddress);
 		Networking.serverAddress = NULL;
-	}
-
-	if (Networking.myClient != NULL)
-	{
-		NET_DestroyStreamSocket(Networking.myClient);
-		Networking.myClient = NULL;
 	}
 
 	if (Networking.streamedData != NULL)
@@ -228,7 +220,7 @@ void disconnect(void)
 		Networking.streamedData = NULL;
 	}
 
-	ClearClientSlot(0);
+	ClearClientSlot(SERVER_CLIENT_SLOT);
 
 	CleanUpUnownedTrackedObjects();
 	resetTrackedObjects();
@@ -285,6 +277,9 @@ void ClearClientSlot(int index)
 	slot->prevCamPos.x = 0.0;
 	slot->prevCamPos.y = 0.0;
 
+	memset(&slot->key, 0, sizeof(NetworkKey));
+	memset(&slot->p, 0, sizeof(NetworkKey));
+	
 	return;
 }
 
@@ -410,7 +405,7 @@ void removeClient(int index, const char reason[])
 		packet.data.disconnect.clientID = index;
 		strcpy(packet.data.disconnect.reason, reason);
 
-		SendPacketToAllClients(&packet);
+		SendPacketToAllClients(packet);
 
 		deleteTrackedObjectsOwnedBy(index);
 	}
@@ -456,33 +451,40 @@ void JoinedServer(World *GameWorld)
 
 const char* getUsername(int clientID)
 {
-	if (clientID == SERVER_CLIENT_ID || clientID == NO_CLIENT_ID)
+	if (clientID >= 0)
+	{
+		return Networking.Clients[clientID].username;
+	}
+
+	if (clientID == SERVER_CLIENT_ID)
 	{
 		return Networking.serverUsername;
 	}
 
-	if (clientID < 0)
-	{
-		return NULL;
-	}
-
-	return Networking.Clients[clientID].username;
+	return "";
 }
 
 const char* getMyUsername(void)
 {
-	return getUsername(Networking.clientID);
+	if (Networking.clientID >= 0)
+	{
+		return Networking.Clients[Networking.clientID].username;
+	}
+	else
+	{
+		return Networking.serverUsername;
+	}
 }
 
 void setUsernameLocally(int clientID, const char username[])
 {
 	if (clientID >= 0)
 	{
-		LemonStrncpy(Networking.Clients[clientID].username, username, MAX_LEN);
+		CopyStringSafe(Networking.Clients[clientID].username, username, MAX_LEN);
 	}
-	else
+	else if (clientID == SERVER_CLIENT_ID)
 	{
-		LemonStrncpy(Networking.serverUsername, username, MAX_LEN);
+		CopyStringSafe(Networking.serverUsername, username, MAX_LEN);
 	}
 
 	return;
@@ -507,19 +509,19 @@ void setUsername(const char newUsername[], int clientID)
 		return;
 	}
 	
-	NetworkPacket packet;
+	NetworkPacket packet = {0};
 	packet.type = PACKET_CLIENT_NAME;
 	packet.tickSent = TickNumber();
-	packet.data.clientInfo.clientID = Networking.clientID;
-	strcpy(packet.data.clientInfo.clientUsername, getUsername(Networking.clientID));
+	packet.data.clientInfo.clientID = clientID;
+	strcpy(packet.data.clientInfo.clientUsername, getUsername(clientID));
 
 	if (Networking.connectMode == CLIENT)
 	{
-		WritePacketToSocket(Networking.myClient, &packet);
+		WritePacketToClient(SERVER_CLIENT_SLOT, packet);
 	}
 	else if (Networking.connectMode == SERVER)
 	{
-		SendPacketToAllClientsExcept(&packet, clientID);
+		SendPacketToAllClientsExcept(packet, clientID);
 	}
 
 	return;
@@ -565,13 +567,13 @@ bool KickClientID(int ClientID)
 		packet.data.disconnect.clientID = ClientID;
 		strcpy(packet.data.disconnect.reason, "Kicked");
 
-		NET_StreamSocket *socket = Networking.Clients[ClientID].socket;
-		WritePacketToSocket(socket, &packet);
+		WritePacketToClient(ClientID, packet);
 
 		// save IP to block it from reconnecting
-		// Networking.blockedIndex = abs(Networking.blockedIndex) % MAX_BLOCKED_CLIENTS; 
-		// Networking.blockedIPs[Networking.blockedIndex] = NET_GetStreamSocketAddress(socket);
-		// Networking.blockedIndex = (Networking.blockedIndex + 1) % MAX_BLOCKED_CLIENTS;
+		NET_StreamSocket *socket = Networking.Clients[ClientID].socket;
+		Networking.blockedIndex = Networking.blockedIndex % MAX_BLOCKED_CLIENTS; 
+		Networking.blockedIPs[Networking.blockedIndex] = NET_GetStreamSocketAddress(socket);
+		Networking.blockedIndex = (Networking.blockedIndex + 1) % MAX_BLOCKED_CLIENTS;
 
 		removeClient(ClientID, "Kicked");
 
@@ -587,15 +589,89 @@ bool WritePacketToSocket(NET_StreamSocket *socket, NetworkPacket *packet)
 	return NET_WriteToStreamSocket(socket, packet, sizeof(NetworkPacket));
 }
 
-void SendPacketToAllClients(NetworkPacket *packet)
+bool WritePacketToClient(int client, NetworkPacket packet)
+{
+	// a copy is used in case the data needs to be re-used outside this function
+	outgoing += sizeof(NetworkPacket);
+	encryptPacket(&packet, Networking.Clients[client].key);
+	return NET_WriteToStreamSocket(Networking.Clients[client].socket, &packet, sizeof(NetworkPacket));
+}
+
+void encryptPacket(NetworkPacket *input, NetworkKey key)
+{
+	// CBC implementation
+	randinitTime();
+	Uint64 padding = rand64();
+
+	randinit(key);
+
+	Uint64 *plain = (Uint64 *)input;
+
+	// if padding is not the first 8 bytes, swap it with whatever is actually there, to be swapped back at decryption
+	int offset = offsetof(NetworkPacket, padding);
+	if (offset != 0)
+	{
+		plain[offset / 8] = plain[0];
+	}
+
+	plain[0] = padding;
+	
+	Uint64 prevBlock = 0;
+	int size64 = sizeof(NetworkPacket) / 8; // engine is 64-bit, so we can assume size will always be a multiple of 8 bytes
+	int i = 0;
+
+	while (i < size64)
+	{	
+		plain[i] = plain[i] ^ prevBlock;
+		plain[i] += rand64();
+		prevBlock = plain[i];
+
+		i++;
+	}
+
+	return;
+} 
+
+void decryptPacket(NetworkPacket *input, NetworkKey key)
+{
+	randinit(key);
+
+	Uint64 *plain = (Uint64 *)input;
+	Uint64 blockCopy;
+	Uint64 prevBlock = 0;
+	int size64 = sizeof(NetworkPacket) / 8; // engine is 64-bit, so we can assume size will always be a multiple of 8 bytes
+	int i = 0;
+	
+	while (i < size64)
+	{	
+		blockCopy = plain[i];
+		plain[i] -= rand64();
+		plain[i] = plain[i] ^ prevBlock;
+		prevBlock = blockCopy;
+		i++;
+	}
+
+	int offset = offsetof(NetworkPacket, padding);
+	if (offset != 0)
+	{
+		// if swapping back, the padding value will also hold hold this first value, but this makes no difference
+		plain[0] = plain[offset / 8];
+	}
+
+	return;
+}
+
+void SendPacketToAllClients(NetworkPacket packet)
 {
 	int count = Networking.clientCount;
 	ClientSlot *Clients = Networking.Clients;
 	for (int i = 0; i < MAX_CLIENTS && count > 0; i++)
 	{
-		if (Clients[i].socket != NULL)
+		if (Clients[i].State == CLIENT_STATE_JOINED)
 		{
-			WritePacketToSocket(Clients[i].socket, packet);
+			// pasted from WritePacketToClient to avoid packet copying 
+			outgoing += sizeof(NetworkPacket);
+			WritePacketToClient(i, packet);
 			count--;
 		}
 	}
@@ -603,15 +679,16 @@ void SendPacketToAllClients(NetworkPacket *packet)
 	return;
 }
 
-void SendPacketToAllClientsExcept(NetworkPacket *packet, int exception)
+void SendPacketToAllClientsExcept(NetworkPacket packet, int exception)
 {
 	ClientSlot *Clients = Networking.Clients;
 	int count = Networking.clientCount;
 	for (int i = 0; i < MAX_CLIENTS && count > 1; i++)
 	{
-		if (i != exception && Clients[i].socket != NULL)
+		if (i != exception && Clients[i].State == CLIENT_STATE_JOINED)
 		{
-			WritePacketToSocket(Clients[i].socket, packet);
+			outgoing += sizeof(NetworkPacket);
+			WritePacketToClient(i, packet);
 			count--;
 		}
 	}
@@ -619,18 +696,23 @@ void SendPacketToAllClientsExcept(NetworkPacket *packet, int exception)
 	return;
 }
 
-int ReadPacketFromSocket(NET_StreamSocket *socket, PacketBuffer *buffer, NetworkPacket *dest)
+int ReadPacketFromClient(int client, NetworkPacket *dest)
 {
+	NET_StreamSocket *socket = Networking.Clients[client].socket;
+	PacketBuffer *buffer = &Networking.Clients[client].packetBuffer;
+
 	// previous network update had an incomplete packet read, continue it here
 	if (buffer->bytesRead > 0)
 	{
 		int remainingBytes = sizeof(NetworkPacket) - buffer->bytesRead;
 		Uint8 *packet = (Uint8 *)&buffer->packet;
-		buffer->bytesRead += NET_ReadFromStreamSocket(socket, packet + buffer->bytesRead, remainingBytes);
+		int bytesRead = NET_ReadFromStreamSocket(socket, &packet[buffer->bytesRead], remainingBytes);
+		buffer->bytesRead += bytesRead;
 
 		if (buffer->bytesRead < sizeof(NetworkPacket))
 		{
-			return 0;
+			// if returned -1 for an error, then we should return it as well
+			return bytesRead;
 		}
 
 		buffer->bytesRead = 0;
@@ -639,14 +721,23 @@ int ReadPacketFromSocket(NET_StreamSocket *socket, PacketBuffer *buffer, Network
 	}
 	else
 	{
-		return NET_ReadFromStreamSocket(socket, dest, sizeof(NetworkPacket));
+		int bytesRead = NET_ReadFromStreamSocket(socket, dest, sizeof(NetworkPacket));
+
+		if (bytesRead < sizeof(NetworkPacket) && bytesRead > 0)
+		{
+			// incomplete read, save data read so far and move on
+			buffer->bytesRead = bytesRead;
+			memcpy(&buffer->packet, dest, bytesRead);
+		}
+
+		return bytesRead;
 	}
 }
 
 
 // splits big data chunks into smaller pieces to transmit as individual packets
 // If data is compressed small enough, only 1 packet may be sent
-bool TransmitLargeData(NET_StreamSocket *socket, void *input, int sizeBytes, PacketType header, PacketType trailing)
+bool TransmitLargeData(int client, void *input, int sizeBytes, PacketType header, PacketType trailing)
 {
 	Uint8 compressed[STREAMED_PACKET_MAX_SIZE];
 	NetworkPacket packet = {0};
@@ -660,20 +751,18 @@ bool TransmitLargeData(NET_StreamSocket *socket, void *input, int sizeBytes, Pac
 		return false;
 	}
 
-	//printf("\n sending %d bytes", newSize);
-
 	int bytePos = 0;
 	while (newSize - bytePos > sizeof(PacketData))
 	{
 		memcpy(&packet.data, compressed + bytePos, sizeof(PacketData));
 		bytePos += sizeof(PacketData);
-		WritePacketToSocket(socket, &packet);
+		WritePacketToClient(client, packet);
 
 		packet.type = trailing;
 	}
 
 	memcpy(&packet.data, compressed + bytePos, newSize - bytePos);
-	WritePacketToSocket(socket, &packet);
+	WritePacketToClient(client, packet);
 
 	return true;
 }
@@ -769,8 +858,6 @@ int CompressData(void *source, int sourceSize, void *dest, int destSize)
 	}
 
 	memcpy(destBytes, &destIndex, sizeof(Uint16));
-
-//	printf("\nCompressed %d bytes to %d bytes of a maximum of %d bytes", sourceSize, destIndex, destSize);
 
 	return destIndex;
 }
@@ -952,25 +1039,41 @@ void attemptServerHost(World *GameWorld)
 
 void attemptClientConnect(World *GameWorld, float deltaTime)
 {
-	ClientSlot *mySlot = &Networking.Clients[0];
+	ClientSlot *mySlot = &Networking.Clients[SERVER_CLIENT_SLOT];
 
-	if (Networking.myClient == NULL)
+	if (mySlot->socket == NULL)
 	{
-		Networking.myClient = NET_CreateClient(Networking.serverAddress, Networking.serverPort, 0);
+		mySlot->socket = NET_CreateClient(Networking.serverAddress, Networking.serverPort, 0);
 		mySlot->Timer = 0.0;
+
+		if (mySlot->socket == NULL)
+		{
+			// error
+			Networking.connectMode = OFFLINE;
+			putConsoleError("Failed to create Client!");
+		}
 
 		return;
 	}
 	
-	NET_Status status = NET_GetConnectionStatus(Networking.myClient);
+	NET_Status status = NET_GetConnectionStatus(mySlot->socket);
 	mySlot->Timer += deltaTime;
 
 	if (status == NET_SUCCESS)
 	{
 		Networking.connectionStatus = CONNECT_STATE_CONNECTED;
+		Networking.Clients[SERVER_CLIENT_SLOT].State = CLIENT_STATE_START;
 		mySlot->Timer = 0.0;
 		Networking.clientID = AWAITING_CLIENT_ID;
 		putConsole("Connection established to server");
+
+		NetworkPacket packet = {0};
+		packet.type = PACKET_CLIENT_SETUP;
+		packet.tickSent = TickNumber();
+		CopyString(packet.data.clientSetup.setupString, Networking.setUpString, MAX_LEN);
+		packet.data.clientSetup.trackedObjectCapacity = MAX_TRACKED_OBJECTS;
+
+		WritePacketToSocket(mySlot->socket, &packet);
 
 		return;
 	}
@@ -981,30 +1084,6 @@ void attemptClientConnect(World *GameWorld, float deltaTime)
 		putConsoleError("Server not found!");	
 	}
 	
-	return;
-}
-
-void sendServerPassword(const char password[])
-{
-	if (Networking.connectMode != CLIENT)
-	{
-		return;
-	}
-
-	if (Networking.myClient == NULL)
-	{
-		SetConVarNamed("net_password", password);
-		return;
-	}
-
-	NetworkPacket clientEntrance = {0};
-	clientEntrance.type = PACKET_CLIENT_ENTRANCE;
-	clientEntrance.tickSent = TickNumber();
-	strcpy(clientEntrance.data.clientInfo.clientUsername, getUsername(Networking.clientID));
-	LemonStrncpy(clientEntrance.data.clientInfo.password, password, MAX_LEN);
-
-	WritePacketToSocket(Networking.myClient, &clientEntrance);
-
 	return;
 }
 
@@ -1042,7 +1121,7 @@ void updateServer(World *GameWorld)
 	{
 		if (Clients[i].State == CLIENT_STATE_JOINED)
 		{
-			sendGameEventPackets(Clients[i].socket);
+			sendGameEventPackets(i);
 			sendTrackedObjectPacketsToClient(i, GameWorld);
 			count--;
 		}
@@ -1058,19 +1137,207 @@ void updateServer(World *GameWorld)
 
 void updateClient(World *GameWorld)
 {
-	sendGameEventPackets(Networking.myClient);
+	receiveServerData(GameWorld);
+
+	sendGameEventPackets(SERVER_CLIENT_SLOT);
 	deleteAllGameEvents(&Networking.NetworkEvents);
 
 	sendTrackedObjectPacketsToServer(GameWorld);
 
 	sendCameraPositionToServer(GameWorld);
 
+	return;
+}
 
-	receiveServerData(GameWorld);
 
-	// adjust result to match server
+bool clientPermitted(NET_StreamSocket *inputSocket)
+{
+	// check if IP is blacklisted
+
+	bool accepted = true;
+	NET_Address *IP = NET_GetStreamSocketAddress(inputSocket);
+
+	for (int i = 0; i < MAX_BLOCKED_CLIENTS; i++)
+	{
+		if (Networking.blockedIPs[i] != NULL && NET_CompareAddresses(IP, Networking.blockedIPs[i]) == 0)
+		{
+			accepted = false;
+		}
+	}
+
+	NET_UnrefAddress(IP);
+
+	return accepted;
+}
+
+void acceptClients(World *GameWorld)
+{
+	ClientSlot *Clients = Networking.Clients;
+	int client = 0;
+	NET_StreamSocket *newSocket = NULL;
+	bool result;
+
+	if (Networking.clientCount >= MAX_CLIENTS)
+	{
+		client = MAX_CLIENTS;
+	}
+
+	while (true)
+	{
+		result = NET_AcceptClient(Networking.Server, &newSocket);
+
+		if (newSocket == NULL || !result)
+		{
+			// no pending connections or error
+			return;
+		}
+
+		while (Clients[client].socket != NULL && client < MAX_CLIENTS)
+		{
+			client++;
+		}
+		
+
+		if (!clientPermitted(newSocket) || NET_GetConnectionStatus(newSocket) != NET_SUCCESS)
+		{
+			// no empty slots found?
+			NET_DestroyStreamSocket(newSocket);
+		}
+		else
+		{
+			//NET_SimulateStreamPacketLoss(newSocket, 50);
+			ClearClientSlot(client);
+			ClientSlot *newClient = &Networking.Clients[client];
+			newClient->socket = newSocket;
+			newClient->State = CLIENT_STATE_START;
+
+			Networking.clientCount++;
+		}
+	}
 
 	return;
+}
+
+void SendSetUpPacket(int client)
+{
+	NET_StreamSocket *socket = Networking.Clients[client].socket;
+	if (socket == NULL)
+	{
+		return;
+	}
+
+	NetworkPacket packet = {0};
+	
+	packet.type = PACKET_SERVER_SETUP;
+
+	const char *password = GetConVarAsString("net_password");
+	packet.data.setup.passwordRequired = (password[0] != '\0');
+	strcpy(packet.data.setup.setupString, Networking.setUpString);
+	packet.data.setup.trackedObjectCapacity = MAX_TRACKED_OBJECTS;
+
+	// p and g are very small, but by using the shared key as a seed for the rng, large keys can be created with a relatively large number pool
+	NetworkKey p = {{103567, 0, 0, 0}};
+	NetworkKey g = {{3, 0, 0, 0}};	
+	randinitTime();
+	NetworkKey serverPrivateKey = GetRandomNetworkKey();
+
+	Networking.Clients[client].key = serverPrivateKey;
+	Networking.Clients[client].p = p;
+
+	packet.data.setup.generator = g;
+	packet.data.setup.modulus = p;
+	packet.data.setup.serverPublicKey = ModularPower(g, serverPrivateKey, p);
+	
+	WritePacketToSocket(socket, &packet);
+
+	return;
+}
+
+bool processSetupPacket(NetworkPacket *packet, World *GameWorld)
+{
+	if (Networking.connectMode != CLIENT || packet == NULL)	// only clients should accept set-up packets
+	{
+		return false;
+	}
+
+	ServerSetup *setup = &packet->data.setup;
+
+	if (strcmp(setup->setupString, Networking.setUpString))
+	{
+		// setup is not what we expected, likely incompatible
+		disconnectWithMessage("Incompatible server");
+
+		return false;
+	}
+
+	if (setup->trackedObjectCapacity != MAX_TRACKED_OBJECTS)
+	{
+		// value is not what we expected, likely incompatible
+		disconnectWithMessage("Incompatible server");
+
+		return false;
+	}
+
+	// tell server your username (and give password if necessary)
+	randinitTime();
+	NetworkKey privateKey = GetRandomNetworkKey();
+
+	// shared key
+	NetworkKey shared = ModularPower(setup->serverPublicKey, privateKey, setup->modulus);	
+	randinit(shared);
+
+	ClientSlot *mySlot = &Networking.Clients[SERVER_CLIENT_SLOT];
+	mySlot->key = GetRandomNetworkKey();
+
+	NetworkPacket clientEntrance = {0};
+	clientEntrance.type = PACKET_CLIENT_KEY;
+	clientEntrance.data.clientPublicKey = ModularPower(setup->generator, privateKey, setup->modulus);
+
+	WritePacketToSocket(Networking.Clients[SERVER_CLIENT_SLOT].socket, &clientEntrance);
+
+	mySlot->State = CLIENT_STATE_SECURED;
+
+	clientEntrance.type = PACKET_CLIENT_ENTRANCE;
+	clientEntrance.tickSent = TickNumber();
+	strcpy(clientEntrance.data.clientEnter.clientUsername, getMyUsername());
+
+	const char *passwordAttempt = GetConVarAsString("net_password");
+	if (packet->data.setup.passwordRequired)
+	{
+		CopyString(clientEntrance.data.clientEnter.password, passwordAttempt, MAX_LEN);
+	}
+
+	WritePacketToClient(SERVER_CLIENT_SLOT, clientEntrance);
+
+	return true;
+}
+
+bool processWelcomePacket(NetworkPacket *packet, World *GameWorld)
+{
+	ClientWelcome *welcome = &packet->data.welcome;
+
+	if (welcome->assignedClientID < 0 || welcome->assignedClientID >= MAX_CLIENTS)
+	{
+		disconnectWithMessage("Invalid ClientID from Server");
+		return false;
+	}
+
+	// get clientID; server is telling the client which ID they are
+	Networking.clientID = welcome->assignedClientID;
+	setUsernameLocally(Networking.clientID, Networking.serverUsername);
+
+	// match tickrate
+	Networking.connectMode = OFFLINE;
+	setTickRate(welcome->tickRate);
+	SetTickNumber(packet->tickSent + 1);
+	Networking.connectMode = CLIENT;
+
+	loadLevel(welcome->level, GameWorld);
+	JoinedServer(GameWorld);
+
+	Networking.Clients[SERVER_CLIENT_SLOT].State = CLIENT_STATE_JOINED;
+
+	return true;
 }
 
 void handlePendingClient(int clientID, World *GameWorld)
@@ -1087,24 +1354,41 @@ void handlePendingClient(int clientID, World *GameWorld)
 		return;
 	}
 
-	if (client->State != CLIENT_STATE_PENDING)
+	if (client->State == CLIENT_STATE_LEAVING)
 	{
 		return;
 	}
 
 	NetworkPacket packet = {0};
-	NET_StreamSocket *socket = client->socket;
-	int bytes = NET_ReadFromStreamSocket(socket, &packet, sizeof(NetworkPacket));
+	int bytes = ReadPacketFromClient(clientID, &packet);
 	int packetsRead = 0;	// don't let a client throttle the server by sending too many packets at once
 
-	while (bytes > 0 && packetsRead < MAX_PACKETS_READ)
+	while (bytes == sizeof(NetworkPacket) && packetsRead < MAX_PACKETS_READ)
 	{
 		packetsRead++;
 
-		if (packet.type == PACKET_CLIENT_ENTRANCE)
+		if (client->State == CLIENT_STATE_SECURED)
+		{
+			decryptPacket(&packet, client->key);
+		}
+
+		if (packet.type == PACKET_CLIENT_SETUP && client->State == CLIENT_STATE_START)
+		{
+			if (!processClientSetupPacket(&packet, clientID))
+			{
+				return;
+			}
+		}
+		else if (packet.type == PACKET_CLIENT_KEY && client->State == CLIENT_STATE_AWAITING_KEY)
+		{
+			if (!processClientKeyPacket(&packet, clientID))
+			{
+				return;
+			}
+		}
+		else if (packet.type == PACKET_CLIENT_ENTRANCE && client->State == CLIENT_STATE_SECURED)
 		{
 			processClientEntrancePacket(&packet, clientID, GameWorld);
-
 			return;
 		}
 		else
@@ -1113,96 +1397,99 @@ void handlePendingClient(int clientID, World *GameWorld)
 			return;
 		}
 
-		bytes = NET_ReadFromStreamSocket(socket, &packet, sizeof(NetworkPacket));
+		bytes = ReadPacketFromClient(clientID, &packet);
 	}
 
 	return;
 }
 
-
-void encrypt(char *input, int bytes)
+bool processClientSetupPacket(NetworkPacket *packet, int clientID)
 {
-	// Uint64 privateKey = Networking.privateKey;
-	// Uint64 publicKey = Networking.publicKey;
+	if (!StringEquals(packet->data.clientSetup.setupString, Networking.setUpString))
+	{
+		removeClient(clientID, "Invalid game version");
+		return false;
+	}
 
-	// for (int i = 0; i < bytes; i++)
-	// {
-	// 	input[i] += privateKey;
-	// 	privateKey += privateKey * publicKey;
-	// 	publicKey++;
-	// }
+	if (packet->data.clientSetup.trackedObjectCapacity != MAX_TRACKED_OBJECTS)
+	{
+		removeClient(clientID, "Invalid game instance");
+		return false;
+	}
 
-	return;
-} 
+	Networking.Clients[clientID].State = CLIENT_STATE_AWAITING_KEY;
+	Networking.Clients[clientID].Timer = 0.0;
 
-void decrypt(char *input, int bytes)
-{
-	// Uint64 privateKey = Networking.privateKey;
-	// Uint64 publicKey = Networking.publicKey;
+	SendSetUpPacket(clientID);
 
-	// for (int i = 0; i < bytes; i++)
-	// {
-	// 	input[i] -= privateKey;
-	// 	privateKey += privateKey * publicKey;
-	// 	publicKey++;
-	// }
-
-	return;
+	return true;
 }
 
-
-
-void processClientEntrancePacket(NetworkPacket *packet, int clientID, World *GameWorld)
+bool processClientKeyPacket(NetworkPacket *packet, int clientID)
 {
-	NET_StreamSocket *socket = Networking.Clients[clientID].socket;
+	ClientSlot *joinedClient = &Networking.Clients[clientID];
+
+	NetworkKey shared = ModularPower(packet->data.clientPublicKey, joinedClient->key, joinedClient->p);
+
+	randinit(shared);
+	joinedClient->key = GetRandomNetworkKey();
+
+	joinedClient->State = CLIENT_STATE_SECURED;
+
+	return true;
+}
+
+bool processClientEntrancePacket(NetworkPacket *packet, int clientID, World *GameWorld)
+{
+	ClientSlot *joinedClient = &Networking.Clients[clientID];
 
 	char receivedPass[MAX_LEN];
-	memcpy(receivedPass, packet->data.clientInfo.password, MAX_LEN);
-	decrypt(receivedPass, MAX_LEN);
+	memcpy(receivedPass, packet->data.clientEnter.password, MAX_LEN);
+
 
 	const char *password = GetConVarAsString("net_password");
 
 	if (password[0] != '\0' && !StringEquals(password, receivedPass))
 	{
 		removeClient(clientID, "Incorrect password");
+		return false;
 	}
-	else
-	{
-		ClientSlot *joinedClient = &Networking.Clients[clientID];
-		joinedClient->State = CLIENT_STATE_JOINED;
-		setUsernameLocally(clientID, packet->data.clientInfo.clientUsername);
-		NewClientJoinedServer(clientID);
+	
+	joinedClient->State = CLIENT_STATE_JOINED;
+	setUsernameLocally(clientID, packet->data.clientEnter.clientUsername);
+	NewClientJoinedServer(clientID);
 
-		NetworkPacket response = {0};
-		response.type = PACKET_CLIENT_WELCOME;
-		response.tickSent = TickNumber();
-		response.data.welcome.level = GameWorld->level;
-		WritePacketToSocket(socket, &response);
+	NetworkPacket response = {0};
+	response.type = PACKET_CLIENT_WELCOME;
+	response.tickSent = TickNumber();
+	response.data.welcome.level = GameWorld->level;
+	response.data.welcome.tickRate = EngineSettings.GameTicksPerSecond;
+	response.data.welcome.assignedClientID = clientID;
+	WritePacketToClient(clientID, response);
 
 
-		// send all currently joined clients
-		sendAllJoinedClients(socket);
+	// send all currently joined clients
+	sendAllJoinedClients(clientID);
 
-		// send all currently tracked objects 
-		sendAllTrackedObjects(socket);
+	// send all currently tracked objects 
+	sendAllTrackedObjects(clientID);
 
-		// send all variables that should be replicated on the client
-		sendAllServerConVars(socket);
+	// send all variables that should be replicated on the client
+	sendAllServerConVars(clientID);
 
-		// tell other clients that this client is joining
-		response.type = PACKET_CLIENT_JOINED;
-		response.data.clientInfo.clientID = clientID;
-		strcpy(response.data.clientInfo.clientUsername, getUsername(clientID));
+	// tell other clients that this client is joining
+	response.type = PACKET_CLIENT_JOINED;
+	response.data.clientInfo.clientID = clientID;
+	strcpy(response.data.clientInfo.clientUsername, getUsername(clientID));
 
-		SendPacketToAllClientsExcept(&response, clientID);
-	}
+	SendPacketToAllClientsExcept(response, clientID);
 
-	return;
+	return true;
 }
 
-void sendAllJoinedClients(NET_StreamSocket *socket)
+void sendAllJoinedClients(int clientID)
 {
-	if (Networking.connectMode != SERVER || socket == NULL)
+	if (Networking.connectMode != SERVER)
 	{
 		return;
 	}
@@ -1213,26 +1500,26 @@ void sendAllJoinedClients(NET_StreamSocket *socket)
 
 	packet.data.clientInfo.clientID = SERVER_CLIENT_ID;
 	strcpy(packet.data.clientInfo.clientUsername, Networking.serverUsername);
-	WritePacketToSocket(socket, &packet);
+	WritePacketToClient(clientID, packet);
 
 	ClientSlot *Clients = Networking.Clients;
 
 	for (int i = 0; i < MAX_CLIENTS; i++)
 	{
-		if (Clients[i].State == CLIENT_STATE_JOINED && Clients[i].socket != socket)
+		if (Clients[i].State == CLIENT_STATE_JOINED && i != clientID)
 		{
 			packet.data.clientInfo.clientID = i;
 			strcpy(packet.data.clientInfo.clientUsername, Networking.Clients[i].username);
-			WritePacketToSocket(socket, &packet);
+			WritePacketToClient(clientID, packet);
 		}
 	}
 
 	return;
 }
 
-void sendAllTrackedObjects(NET_StreamSocket *socket)
+void sendAllTrackedObjects(int clientID)
 {
-	if (Networking.connectMode != SERVER || socket == NULL)
+	if (Networking.connectMode != SERVER)
 	{
 		return;
 	}
@@ -1262,15 +1549,15 @@ void sendAllTrackedObjects(NET_StreamSocket *socket)
 
 		packet.data.objectData.trackedID = index;
 		packet.data.objectData.ownerClientID = TrackedObjects[index].ownerID;
-		WritePacketToSocket(socket, &packet);
+		WritePacketToClient(clientID, packet);
 	}
 
 	return;
 }
 
-void sendAllServerConVars(NET_StreamSocket *socket)
+void sendAllServerConVars(int clientID)
 {
-	if (Networking.connectMode != SERVER || socket == NULL)
+	if (Networking.connectMode != SERVER)
 	{
 		return;
 	}
@@ -1288,7 +1575,7 @@ void sendAllServerConVars(NET_StreamSocket *socket)
 			strcpy(Packet.data.convar.name, list[i].name);
 			ConVarValueToString(&list[i], Packet.data.convar.value);
 
-			WritePacketToSocket(socket, &Packet);
+			WritePacketToClient(clientID, Packet);
 		}
 	}
 	
@@ -1297,24 +1584,16 @@ void sendAllServerConVars(NET_StreamSocket *socket)
 
 bool receiveClientData(int index, World *GameWorld)
 {
-	NET_StreamSocket *socket = Networking.Clients[index].socket;
 	NetworkPacket received = {0};
-	PacketBuffer *buffer = &Networking.Clients[index].packetBuffer;
+	NetworkKey key = Networking.Clients[index].key;
 
-	int bytes = ReadPacketFromSocket(socket, buffer, &received);
+	int bytes = ReadPacketFromClient(index, &received);
 
 	int packetsRead = 0;	// don't let a client throttle the server by sending too many packets at once
 
-	while (bytes > 0)
+	while (bytes == sizeof(NetworkPacket))
 	{
-		if (bytes < sizeof(NetworkPacket))
-		{
-			// incomplete read, save data read so far and move on
-			buffer->bytesRead = bytes;
-			memcpy(&buffer->packet, &received, bytes);
-
-			return true;
-		}
+		decryptPacket(&received, key);
 
 		switch (received.type)
 		{
@@ -1374,7 +1653,16 @@ bool receiveClientData(int index, World *GameWorld)
 
 		case PACKET_CLIENT_NAME:
 			{
-				setUsername(received.data.clientInfo.clientUsername, index);
+				if (index == received.data.clientInfo.clientID)
+				{
+					setUsername(received.data.clientInfo.clientUsername, index);
+				}
+				else
+				{
+					// client tried to change another client's username
+					removeClient(index, "Invalid Packet");
+					return false;
+				}
 			} break;	
 
 		case PACKET_CLIENT_CAMPOS:
@@ -1397,7 +1685,7 @@ bool receiveClientData(int index, World *GameWorld)
 			return true;
 		}
 
-		bytes = NET_ReadFromStreamSocket(socket, &received, sizeof(NetworkPacket));
+		bytes = ReadPacketFromClient(index, &received);
 	}
 
 	if (bytes < 0)
@@ -1413,23 +1701,18 @@ bool receiveClientData(int index, World *GameWorld)
 
 bool receiveServerData(World *GameWorld)
 {
-	NET_StreamSocket *socket = Networking.myClient;
 	NetworkPacket received = {0};
-	PacketBuffer *buffer = &Networking.Clients[0].packetBuffer;
+	NetworkKey key = Networking.Clients[SERVER_CLIENT_SLOT].key;
 
-	int bytes = ReadPacketFromSocket(socket, buffer, &received);
+	int bytes = ReadPacketFromClient(SERVER_CLIENT_SLOT, &received);
 
 	int packetsRead = 0;
 
-	while (bytes > 0) 
+	while (bytes == sizeof(NetworkPacket)) 
 	{
-		if (bytes < sizeof(NetworkPacket))
+		if (received.type != PACKET_SERVER_SETUP)
 		{
-			// incomplete read, save data read so far and move on
-			buffer->bytesRead = bytes;
-			memcpy(&buffer->packet, &received, bytes);
-
-			return true;
+			decryptPacket(&received, key);
 		}
 
 		switch (received.type)
@@ -1444,8 +1727,10 @@ bool receiveServerData(World *GameWorld)
 
 		case PACKET_CLIENT_WELCOME:
 			{
-				loadLevel(received.data.welcome.level, GameWorld);
-				JoinedServer(GameWorld);
+				if (!processWelcomePacket(&received, GameWorld))
+				{
+					return false;
+				}
 			} break;
 	
 		case PACKET_CLIENT_JOINED:
@@ -1624,7 +1909,7 @@ bool receiveServerData(World *GameWorld)
 			return true;
 		}
 
-		bytes = NET_ReadFromStreamSocket(Networking.myClient, &received, sizeof(NetworkPacket));
+		bytes = ReadPacketFromClient(SERVER_CLIENT_SLOT, &received);
 	} 
 
 	if (bytes < 0)
@@ -1637,180 +1922,6 @@ bool receiveServerData(World *GameWorld)
 	return true;
 }
 
-
-bool clientPermitted(NET_StreamSocket *inputSocket)
-{
-	// check if IP is blacklisted
-
-	bool accepted = true;
-	NET_Address *IP = NET_GetStreamSocketAddress(inputSocket);
-
-	for (int i = 0; i < MAX_BLOCKED_CLIENTS; i++)
-	{
-		if (Networking.blockedIPs[i] != NULL && NET_CompareAddresses(IP, Networking.blockedIPs[i]) == 0)
-		{
-			accepted = false;
-		}
-	}
-
-	NET_UnrefAddress(IP);
-
-	return accepted;
-}
-
-void acceptClients(World *GameWorld)
-{
-	ClientSlot *Clients = Networking.Clients;
-	int client = 0;
-	NET_StreamSocket *newSocket = NULL;
-	bool result;
-
-	if (Networking.clientCount >= MAX_CLIENTS)
-	{
-		client = MAX_CLIENTS;
-	}
-
-	while (true)
-	{
-		result = NET_AcceptClient(Networking.Server, &newSocket);
-
-		if (newSocket == NULL || !result)
-		{
-			// no pending connections or error
-			return;
-		}
-
-		while (Clients[client].socket != NULL && client < MAX_CLIENTS)
-		{
-			client++;
-		}
-		
-
-		if (!clientPermitted(newSocket) || NET_GetConnectionStatus(newSocket) != NET_SUCCESS)
-		{
-			// no empty slots found?
-			NET_DestroyStreamSocket(newSocket);
-		}
-		else
-		{
-			//NET_SimulateStreamPacketLoss(newSocket, 50);
-			ClientSlot *newClient = &Networking.Clients[client];
-			ClearClientSlot(client);
-			newClient->socket = newSocket;
-			newClient->State = CLIENT_STATE_PENDING;
-
-			Networking.clientCount++;
-
-			SendClientSetUpPacket(client);
-		}
-	}
-
-	return;
-}
-
-void SendClientSetUpPacket(int client)
-{
-	NET_StreamSocket *socket = Networking.Clients[client].socket;
-	if (socket == NULL)
-	{
-		return;
-	}
-
-	NetworkPacket packet = {0};
-
-	packet.type = PACKET_SERVER_SETUP;
-	packet.tickSent = TickNumber();
-
-	strcpy(packet.data.setup.setupString, Networking.setUpString);
-
-	packet.data.setup.assignedClientID = client;
-	packet.data.setup.tickRate = EngineSettings.GameTicksPerSecond;
-	packet.data.setup.trackedObjectCapacity = MAX_TRACKED_OBJECTS;
-
-	const char *password = GetConVarAsString("net_password");
-	packet.data.setup.passwordRequired = (password[0] != '\0');
-	// packet.data.setup.publicKey = Networking.publicKey;
-	
-	WritePacketToSocket(socket, &packet);
-
-	return;
-}
-
-bool processSetupPacket(NetworkPacket *packet, World *GameWorld)
-{
-	if (Networking.connectMode != CLIENT || packet == NULL)	// only clients should accept set-up packets
-	{
-		return false;
-	}
-
-	ServerSetup *setup = &packet->data.setup;
-
-	if (strcmp(setup->setupString, Networking.setUpString))
-	{
-		// setup is not what we expected, likely incompatible
-		disconnectWithMessage("Incompatible server");
-
-		return false;
-	}
-
-	processSettingsPacket(packet);
-
-	const char *passwordAttempt = GetConVarAsString("net_password");
-	if (packet->data.setup.passwordRequired && passwordAttempt[0] != '\0')
-	{
-		putConsole("Server waiting for password...");
-		return true;
-	}
-
-	// putConsole("Have public: %llu  private: %llu", Networking.publicKey, Networking.privateKey);
-
-
-	// tell server your username (and give password if necessary)
-	NetworkPacket clientEntrance = {0};
-	clientEntrance.type = PACKET_CLIENT_ENTRANCE;
-	clientEntrance.tickSent = TickNumber();
-	strcpy(clientEntrance.data.clientInfo.clientUsername, getUsername(Networking.clientID));
-	LemonStrncpy(clientEntrance.data.clientInfo.password, passwordAttempt, MAX_LEN);
-
-	encrypt(clientEntrance.data.clientInfo.password, MAX_LEN);
-
-	WritePacketToSocket(Networking.myClient, &clientEntrance);
-
-	return true;
-}
-
-
-void processSettingsPacket(NetworkPacket *packet)
-{
-	if (Networking.connectMode != CLIENT || packet == NULL)	// only clients should accept set-up packets
-	{
-		return;
-	}
-
-	ServerSetup *setup = &packet->data.setup;
-
-	if (setup->trackedObjectCapacity != MAX_TRACKED_OBJECTS)
-	{
-		// value is not what we expected, likely incompatible
-		disconnectWithMessage("Incompatible server");
-
-		return;
-	}
-
-	// match tickrate
-	Networking.connectMode = OFFLINE;
-	setTickRate(setup->tickRate);
-	SetTickNumber(packet->tickSent + 1);
-	Networking.connectMode = CLIENT;
-
-	// get clientID; server is telling the client which ID they are
-	Networking.clientID = setup->assignedClientID;
-	setUsernameLocally(Networking.clientID, Networking.serverUsername);
-
-	// Networking.publicKey = setup->publicKey;
-
-	return;
-}
 
 void updateServerConVar(ConsoleVariable *input)
 {
@@ -1831,7 +1942,7 @@ void updateServerConVar(ConsoleVariable *input)
 	strcpy(Packet.data.convar.name, input->name);
 	ConVarValueToString(input, Packet.data.convar.value);
 
-	SendPacketToAllClients(&Packet);
+	SendPacketToAllClients(Packet);
 
 	return;
 }
@@ -1853,10 +1964,10 @@ void sendServerCommand(ConsoleCommand *input, const LemonFile consoleInput)
 	Packet.type = PACKET_CONSOLE_COMMAND;
 	Packet.tickSent = TickNumber();
 
-	LemonStrncpy(Packet.data.command.command, input->name, MAX_LEN);
-	LemonStrncpy(Packet.data.command.arguments, consoleInput.loaded + consoleInput.index, TYPED_INPUT_MAX_LEN);
+	CopyString(Packet.data.command.command, input->name, CONSOLE_COMMAND_LEN);
+	CopyString(Packet.data.command.arguments, consoleInput.loaded + consoleInput.index, TYPED_INPUT_MAX_LEN);
 
-	SendPacketToAllClients(&Packet);
+	SendPacketToAllClients(Packet);
 
 	return;
 }
@@ -1875,7 +1986,7 @@ void updateServerFlag(GameFlag *input)
 	strcpy(Packet.data.flag.name, input->name);
 	Packet.data.flag.value = input->value;
 
-	SendPacketToAllClients(&Packet);
+	SendPacketToAllClients(Packet);
 
 	return;
 }
@@ -1883,7 +1994,7 @@ void updateServerFlag(GameFlag *input)
 
 void sendCameraPositionToServer(World *GameWorld)
 {
-	if (Networking.myClient == NULL || Networking.clientID == AWAITING_CLIENT_ID)
+	if (Networking.clientID == AWAITING_CLIENT_ID)
 	{
 		return;
 	}
@@ -1893,7 +2004,7 @@ void sendCameraPositionToServer(World *GameWorld)
 	cameraPos.type = PACKET_CLIENT_CAMPOS;
 	cameraPos.data.campos.x = GameWorld->MainCamera.CameraX;
 	cameraPos.data.campos.y = GameWorld->MainCamera.CameraY;
-	WritePacketToSocket(Networking.myClient, &cameraPos);
+	WritePacketToClient(SERVER_CLIENT_SLOT, cameraPos);
 
 	return;
 }
@@ -1924,13 +2035,13 @@ int TrackObjectOverNetwork(Object *input, World *GameWorld)
 	{
 		buffer.type = PACKET_OBJECT_ADDED;
 
-		SendPacketToAllClients(&buffer);
+		SendPacketToAllClients(buffer);
 	}
 	else if (Networking.connectMode == CLIENT)
 	{
 		buffer.type = PACKET_OBJECT_REQUEST_ADD;
 		
-		WritePacketToSocket(Networking.myClient, &buffer);
+		WritePacketToClient(SERVER_CLIENT_SLOT, buffer);
 	}
 	
 	return LEMON_SUCCESS;
@@ -2057,17 +2168,10 @@ void ClearTrackedObject(int index)
 
 int RespondToTrackObjectRequest(NetworkPacket *packet, int clientIndex, World *GameWorld)
 {
-	if (Networking.connectMode != SERVER)
+	if (Networking.connectMode != SERVER || packet == NULL)
 	{
 		return ACTION_DISABLED;
 	}
-
-	NET_StreamSocket *ownerSocket = Networking.Clients[clientIndex].socket;
-	if (ownerSocket == NULL || packet == NULL)
-	{
-		return MISSING_DATA;
-	}
-
 
 	// for now, always accept if there is capacity
 
@@ -2090,7 +2194,7 @@ int RespondToTrackObjectRequest(NetworkPacket *packet, int clientIndex, World *G
 	responsePacket.data.response.clientTrackedID = packet->data.objectData.trackedID;
 	responsePacket.data.response.serverTrackedID = trackedID;	// if trackedID is < 0 it's a rejection, otherwise it's an acceptance
 
-	WritePacketToSocket(ownerSocket, &responsePacket);
+	WritePacketToClient(clientIndex, responsePacket);
 
 	// if trackedID is positive, the object was added successfully and all clients except requesting one should have it added
 	if (trackedID < 0)	
@@ -2103,7 +2207,7 @@ int RespondToTrackObjectRequest(NetworkPacket *packet, int clientIndex, World *G
 	responsePacket.data.objectData.ownerClientID = clientIndex;
 	copyObjectToPacket(newObject, &responsePacket);
 
-	SendPacketToAllClientsExcept(&responsePacket, clientIndex);
+	SendPacketToAllClientsExcept(responsePacket, clientIndex);
 
 	return LEMON_SUCCESS;
 }
@@ -2223,7 +2327,7 @@ void RemoveTrackedObject(int deletedID)
 		packet.tickSent = TickNumber();
 		packet.data.objectData.trackedID = deletedID;
 		packet.data.objectData.ownerClientID = Networking.clientID;
-		WritePacketToSocket(Networking.myClient, &packet);
+		WritePacketToClient(SERVER_CLIENT_SLOT, packet);
 
 		TrackedObjects[index].clientDeleted = true;
 		ClearObjectReference(&TrackedObjects[index].object);
@@ -2243,7 +2347,7 @@ void RemoveTrackedObject(int deletedID)
 	packet.tickSent = TickNumber();
 	packet.data.deletion.deletedID = deletedID;
 
-	SendPacketToAllClients(&packet);
+	SendPacketToAllClients(packet);
 
 	return;
 }
@@ -2253,12 +2357,6 @@ int RespondToDeleteObjectRequest(NetworkPacket *packet, int clientIndex, World *
 	if (Networking.connectMode != SERVER)
 	{
 		return ACTION_DISABLED;
-	}
-
-	NET_StreamSocket *ownerSocket = Networking.Clients[clientIndex].socket;
-	if (ownerSocket == NULL || packet == NULL)
-	{
-		return MISSING_DATA;
 	}
 
 	// for now, always accept
@@ -2283,7 +2381,7 @@ int RespondToDeleteObjectRequest(NetworkPacket *packet, int clientIndex, World *
 		reponsePacket.data.objectData.trackedID = trackedID;
 		copyObjectToPacket(GetObject(trackedList[trackedID].object), &reponsePacket);
 
-		WritePacketToSocket(ownerSocket, &reponsePacket);
+		WritePacketToClient(clientIndex, reponsePacket);
 	}
 	else
 	{
@@ -2406,14 +2504,6 @@ void sendTrackedObjectPacketsToServer(World *GameWorld)
 		return;
 	}
 
-	NET_StreamSocket *socket = Networking.myClient;
-
-	if (socket == NULL)
-	{
-		return;
-	}
-
-
 	TrackedObject *List = Networking.TrackedObjects;
 	int count = Networking.TrackedObjectCount;
 
@@ -2432,7 +2522,7 @@ void sendTrackedObjectPacketsToServer(World *GameWorld)
 
 		if (!List[index].clientDeleted && List[index].ownerID == Networking.clientID)
 		{
-			sendTrackedObjectPacket(index, SERVER_CLIENT_ID, socket);
+			sendTrackedObjectPacket(index, SERVER_CLIENT_SLOT);
 		}
 	}
 	
@@ -2468,16 +2558,16 @@ void sendTrackedObjectPacketsToClient(int recipientID, World *GameWorld)
 
 		count--;
 		
-		if (List[i].ownerID != recipientID && !ClientOutOfRange(recipientID, &List[i], socket))
+		if (List[i].ownerID != recipientID && !ClientOutOfRange(recipientID, &List[i]))
 		{
-			sendTrackedObjectPacket(i, recipientID, socket);
+			sendTrackedObjectPacket(i, recipientID);
 		}
 	}
 
 	return;
 }
 
-bool ClientOutOfRange(int clientID, TrackedObject *Tracked, NET_StreamSocket *socket)
+bool ClientOutOfRange(int clientID, TrackedObject *Tracked)
 {
 	if (clientID < 0)
 	{
@@ -2505,7 +2595,7 @@ bool ClientOutOfRange(int clientID, TrackedObject *Tracked, NET_StreamSocket *so
 			packet.type = PACKET_OBJECT_OUT_OF_RANGE;
 			packet.data.objectData.trackedID = Tracked->trackedID;
 			packet.data.objectData.ownerClientID = Tracked->ownerID;
-			WritePacketToSocket(socket, &packet);
+			WritePacketToClient(clientID, packet);
 		}	
 	}
 	else
@@ -2518,7 +2608,7 @@ bool ClientOutOfRange(int clientID, TrackedObject *Tracked, NET_StreamSocket *so
 		packet.data.objectData.trackedID = Tracked->trackedID;
 		packet.data.objectData.ownerClientID = Tracked->ownerID;
 		copyObjectToPacket(object, &packet);
-		WritePacketToSocket(socket, &packet);
+		WritePacketToClient(clientID, packet);
 
 		// return true here to skip sending packet(s) with object info already being sent here (saves one packet)
 	}
@@ -2526,7 +2616,7 @@ bool ClientOutOfRange(int clientID, TrackedObject *Tracked, NET_StreamSocket *so
 	return true;
 }
 
-void sendTrackedObjectPacket(int index, int clientID, NET_StreamSocket *socket)
+void sendTrackedObjectPacket(int index, int clientID)
 {
 	TrackedObject *Tracked = &Networking.TrackedObjects[index];
 	World *objectWorld = Tracked->OriginWorld;
@@ -2553,7 +2643,7 @@ void sendTrackedObjectPacket(int index, int clientID, NET_StreamSocket *socket)
 		copyObjectToPacket(object, &packet);
 		packet.data.objectData.trackedID = Tracked->trackedID;
 		packet.data.objectData.ownerClientID = Tracked->ownerID;
-		WritePacketToSocket(socket, &packet);
+		WritePacketToClient(clientID, packet);
 
 		if (currentTiming == broadcastTick)
 		{
@@ -2561,7 +2651,7 @@ void sendTrackedObjectPacket(int index, int clientID, NET_StreamSocket *socket)
 			copyDisplayToPacket(object, &packet);
 			packet.data.displayUpdate.trackedID = Tracked->trackedID;
 			packet.data.displayUpdate.ownerClientID = Tracked->ownerID;
-			WritePacketToSocket(socket, &packet);
+			WritePacketToClient(clientID, packet);
 		}
 	}
 
@@ -2573,7 +2663,7 @@ void sendTrackedObjectPacket(int index, int clientID, NET_StreamSocket *socket)
 		packet.data.healthData.ObjectHealth = health->health;
 		packet.data.healthData.trackedID = Tracked->trackedID;
 		packet.data.healthData.ownerClientID = Tracked->ownerID;
-		WritePacketToSocket(socket, &packet);
+		WritePacketToClient(clientID, packet);
 	}
 	
 	return;
@@ -2603,7 +2693,6 @@ void copyObjectToPacket(Object *input, NetworkPacket *packet)
 	PhysicsBox *packetBox = &packet->data.objectData.box;
 
 	memcpy(packetBox, &input->ObjectBox, sizeof(PhysicsBox));
-
 
 	return;
 }
@@ -2697,7 +2786,7 @@ void copyPacketToDisplay(Object *input, NetworkPacket *packet)
 
 void sendPlayerPacket(World *GameWorld)
 {
-	if (Networking.myClient == NULL || Networking.connectMode != CLIENT || GameWorld == NULL)
+	if (Networking.connectMode != CLIENT || GameWorld == NULL)
 	{
 		return;
 	}
@@ -2708,24 +2797,18 @@ void sendPlayerPacket(World *GameWorld)
 	packet.data.playerData = GameWorld->Player;
 	packet.data.playerData.PlayerPtr = NULL;
 
-	WritePacketToSocket(Networking.myClient, &packet);
+	WritePacketToClient(SERVER_CLIENT_SLOT, packet);
 
 	return;
 }
 
-void sendGameEventPackets(NET_StreamSocket *socket)
+void sendGameEventPackets(int client)
 {
 	if (Networking.clientID == AWAITING_CLIENT_ID || Networking.clientID == NO_CLIENT_ID)	
 	{
 		// if client hasn't received its clientID yet, it should not send packets
 		return;
 	}
-
-	if (socket == NULL)
-	{
-		return;
-	}
-
 
 	GameEvent *events = Networking.NetworkEvents.Events;
 
@@ -2741,7 +2824,7 @@ void sendGameEventPackets(NET_StreamSocket *socket)
 			break;
 		}
 
-		TransmitLargeData(socket, &events[i], sizeof(GameEvent), PACKET_GAME_EVENT, PACKET_GAME_EVENT_CONTD);
+		TransmitLargeData(client, &events[i], sizeof(GameEvent), PACKET_GAME_EVENT, PACKET_GAME_EVENT_CONTD);
 	}
 
 	return;
@@ -2832,6 +2915,389 @@ void sendCommandToClients(const char command[], World *GameWorld)
 
 	return;
 }
+
+NetworkKey NetworkKeyAddConst(NetworkKey key, Uint64 addition)
+{
+	if (SDL_MAX_UINT64 - key.chunk[0] < addition)
+	{
+		key.chunk[1]++;
+	}
+
+	key.chunk[0] += addition;
+
+	return key;
+}
+
+NetworkKey NetworkKeySubtractConst(NetworkKey key, Uint64 subtraction)
+{
+	if (key.chunk[0] < subtraction)
+	{
+		key.chunk[1]--;
+	}
+
+	key.chunk[0] -= subtraction;
+
+	return key;
+}
+
+NetworkKey NetworkKeySubtract(NetworkKey key, NetworkKey subtraction)
+{
+	Uint64 carry = 0;
+	for (int i = 0; i < NETWORK_KEY_SIZE; i++)
+	{
+		Uint64 value = subtraction.chunk[i] + carry;
+
+		if (key.chunk[i] < value)
+		{
+			carry = 1;
+		}
+		else
+		{
+			carry = 0;
+		}
+
+		key.chunk[i] -= value;
+	}
+
+	return key;
+}
+
+NetworkKey NetworkKeyBitShiftRight(NetworkKey key, int shift)
+{
+	if (shift < 1 || shift > 63)
+	{
+		return key;
+	}
+
+	Uint64 carry = 0;
+
+	for (int i = NETWORK_KEY_SIZE - 1; i >= 0; i--)
+	{
+		Uint64 carried = carry;
+		carry = key.chunk[i] << (64 - shift);
+		key.chunk[i] = key.chunk[i] >> shift;
+		key.chunk[i] |= carried;
+	}
+
+	return key;
+}
+
+NetworkKey NetworkKeyBitShiftLeft(NetworkKey key, int shift)
+{
+	if (shift < 1 || shift > 63)
+	{
+		return key;
+	}
+
+	Uint64 carry = 0;
+
+	for (int i = 0; i < NETWORK_KEY_SIZE; i++)
+	{
+		Uint64 carried = carry;
+		carry = key.chunk[i] >> (64 - shift);
+		key.chunk[i] = key.chunk[i] << shift;
+		key.chunk[i] |= carried;
+	}
+
+	return key;
+}
+
+NetworkKey NetworkKeyMultiply(NetworkKey left, NetworkKey right)
+{
+	Uint64 result[NETWORK_KEY_SIZE * 2] = {0};
+
+	const int size = NETWORK_KEY_SIZE * 2;
+
+	Uint64 splitLeft[size];
+	Uint64 splitRight[size];
+
+	for (int i = 0; i < NETWORK_KEY_SIZE; i++)
+	{
+		splitLeft[i * 2] = left.chunk[i] & SDL_MAX_UINT32;
+		splitLeft[(i * 2) + 1] = left.chunk[i] >> 32;
+
+		splitRight[i * 2] = right.chunk[i] & SDL_MAX_UINT32;
+		splitRight[(i * 2) + 1] = right.chunk[i] >> 32;
+	}
+	
+	for (int l = 0; l < size; l++)
+	{
+		for (int r = 0; r < size; r++)
+		{
+			int pos1 = (l + r);
+
+			if (pos1 >= size)
+			{
+				continue;
+			}
+
+			// calculate new values
+			Uint64 temp = splitLeft[l] * splitRight[r];
+			Uint64 lower = temp & SDL_MAX_UINT32;
+			Uint64 higher = temp >> 32;
+
+			// check for overflow
+			bool overflow = (SDL_MAX_UINT32 - result[pos1] < lower);
+
+			// add value to pos
+			result[pos1] += lower;
+			result[pos1] &= SDL_MAX_UINT32;
+
+			// if there was an overflow, propogate the carry
+			if (overflow)
+			{
+				int next = pos1 + 1;
+
+				// if the next chunk is 1 away from wrapping, carry it as well
+				while (result[next] == SDL_MAX_UINT32 && next < size - 1)
+				{
+					result[next]++;
+					next++;
+				}	
+
+				result[next]++;
+			}
+
+			// repeat for higher chunk
+			int pos2 = (l + r + 1);
+
+			if (pos2 >= size)
+			{
+				continue;
+			}
+
+			overflow = (SDL_MAX_UINT32 - result[pos2] < higher);
+
+			result[pos2] += higher;
+			result[pos2] &= SDL_MAX_UINT32;
+
+			if (overflow)
+			{
+				int next = pos2 + 1;
+
+				while (result[next] == SDL_MAX_UINT32 && next < size - 1)
+				{
+					result[next]++;
+					next++;
+				}	
+
+				result[next]++;
+			}	
+		}
+	}
+
+	NetworkKey output;
+
+	for (int i = 0; i < NETWORK_KEY_SIZE; i++)
+	{
+		output.chunk[i] = (result[(i * 2) + 1] << 32) | result[i * 2];
+	}
+
+	return output;
+}
+
+NetworkKey NetworkKeyModulo(NetworkKey key, NetworkKey mod)
+{
+	NetworkKey ans[2] = {0};
+	NetworkKeyDivide(key, mod, ans);
+
+	return ans[1];
+}
+
+bool NetworkKeySmallerThan(NetworkKey left, NetworkKey right)
+{
+	for (int i = NETWORK_KEY_SIZE - 1; i >= 0; i--)
+	{
+		if (left.chunk[i] < right.chunk[i])
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool NetworkKeyIsZero(NetworkKey input)
+{
+	for (int i = 0; i < NETWORK_KEY_SIZE; i++)
+	{
+		if (input.chunk[i] != 0)
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+void NetworkKeyDivide(NetworkKey a, NetworkKey b, NetworkKey results[2])
+{
+    if (NetworkKeyIsZero(a))
+    {
+        memset(results, 0, 2 * sizeof(NetworkKey)); 
+    }
+    else
+    {
+        NetworkKeyDivide(NetworkKeyBitShiftRight(a, 1), b, results);
+        results[0] = NetworkKeyBitShiftLeft(results[0], 1);
+        results[1] = NetworkKeyBitShiftLeft(results[1], 1);
+
+        if ((a.chunk[0] & 1) != 0) 
+        {
+            results[1] = NetworkKeyAddConst(results[1], 1);
+        }
+        
+        if (!NetworkKeySmallerThan(results[1], b))
+        {
+            results[0] = NetworkKeyAddConst(results[0], 1);
+            results[1] = NetworkKeySubtract(results[1], b);
+        }
+    }
+
+    return;
+}
+
+
+NetworkKey GetRandomNetworkKey(void)
+{
+	NetworkKey key;
+	for (int i = 0; i < NETWORK_KEY_SIZE; i++)
+	{
+		key.chunk[i] = rand64();
+	}
+
+	return key;
+}
+
+// modularPower, isPrime, GeneratePrimeNumber and GeneratePrimitiveRoot were all created with the assistance of online resources such as GeeksForGeeks and StackOverflow
+NetworkKey ModularPower(NetworkKey base, NetworkKey power, NetworkKey modulus)
+{
+    NetworkKey ans = {0};
+    ans.chunk[0] = 1; 
+    base = NetworkKeyModulo(base, modulus);  
+    
+    if (NetworkKeyIsZero(base)) 
+    {
+        return ans; 
+    }
+
+    NetworkKey intermediate;
+
+    while (!NetworkKeyIsZero(power)) 
+    {
+        if ((power.chunk[0] & 1) != 0) 
+        {
+        	intermediate = NetworkKeyMultiply(NetworkKeyModulo(ans, modulus), NetworkKeyModulo(base, modulus));
+           	ans = NetworkKeyModulo(intermediate, modulus);
+        }
+
+        power = NetworkKeyBitShiftRight(power, 1);
+        intermediate = NetworkKeyModulo(base, modulus);
+
+        base = NetworkKeyModulo(NetworkKeyMultiply(intermediate, intermediate), modulus);
+    }
+
+    return ans;
+}
+
+/*
+bool isPrime(Uint64 input)
+{
+   	if (input <= 1)
+    {
+    	return false;
+    }
+    else if (input == 2 || input == 3)
+    {
+        return true;
+    }
+    else if (input % 2 == 0 || input % 3 == 0)
+    {
+        return false;
+    }
+    else 
+    {
+        for (int i = 5; i * i <= input; i += 6) 
+        {
+            if (input % i == 0 || input % (i + 2) == 0) 
+            {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
+Uint64 GeneratePrimeNumber(void)
+{
+	Uint64 rand = rand64();
+
+	while (!isPrime(rand))
+	{
+		rand += 2;
+	}
+
+    return rand;
+}
+
+Uint64 gcd(Uint64 a, Uint64 b)
+{
+    // Find Minimum of a and b
+    Uint64 result = ((a < b) ? a : b);
+    while (result > 0) 
+    {
+        // Check if both a and b are divisible by result
+        if (a % result == 0 && b % result == 0) 
+        {
+            break;
+        }
+
+        result--;
+    }
+    // return gcd of a nd b
+    return result;
+}
+
+Uint64 GeneratePrimitiveRoot(Uint64 prime) 
+{
+	int size = 512;
+	int index = 0;
+	Uint64 *list = malloc(size * sizeof(Uint64));
+	if (list == NULL)
+	{
+		return 0;
+	}
+
+    for (int i = 10000; i < prime; i++)
+    {
+    	if (gcd(i, prime) == 1)
+        {
+        	if (index >= size)
+        	{
+        		Uint64 *newlist = realloc(list, size * 2 * sizeof(Uint64));
+        		if (newlist == NULL)
+        		{
+        			free(list);
+        			return 0;
+        		}
+
+        		list = newlist;
+        	}
+
+            list[index] = i;
+            index++; 
+        }
+    }
+        
+    int rand = rand64() % index;
+    Uint64 result = list[rand];
+    free(list);
+
+    return result;
+}
+*/
+
 
 
 /*
@@ -2924,9 +3390,20 @@ void isaac64()
    h-=d; e^=g<<14; g+=h; \
 }
 
-void randinit(flag)
-word flag;
+void randinitTime(void)
 {
+	NetworkKey key = {0};
+	key.chunk[0] = SDL_GetTicksNS();
+	randinit(key);
+
+	return;
+}
+
+void randinit(NetworkKey seed)
+{
+	memset(randrsl, 0, RANDSIZ * sizeof(Uint64));
+	memcpy(randrsl, &seed, sizeof(NetworkKey));
+
    word i;
    Uint64 a,b,c,d,e,f,g,h;
    aa=bb=cc=(Uint64)0;
@@ -2939,18 +3416,16 @@ word flag;
 
    for (i=0; i<RANDSIZ; i+=8)   /* fill in mm[] with messy stuff */
    {
-     if (flag)                  /* use all the information in the seed */
-     {
+     
        a+=randrsl[i  ]; b+=randrsl[i+1]; c+=randrsl[i+2]; d+=randrsl[i+3];
        e+=randrsl[i+4]; f+=randrsl[i+5]; g+=randrsl[i+6]; h+=randrsl[i+7];
-     }
+     
      mix(a,b,c,d,e,f,g,h);
      mm[i  ]=a; mm[i+1]=b; mm[i+2]=c; mm[i+3]=d;
      mm[i+4]=e; mm[i+5]=f; mm[i+6]=g; mm[i+7]=h;
    }
 
-   if (flag) 
-   {        /* do a second pass to make all of the seed affect all of mm */
+          /* do a second pass to make all of the seed affect all of mm */
      for (i=0; i<RANDSIZ; i+=8)
      {
        a+=mm[i  ]; b+=mm[i+1]; c+=mm[i+2]; d+=mm[i+3];
@@ -2959,7 +3434,7 @@ word flag;
        mm[i  ]=a; mm[i+1]=b; mm[i+2]=c; mm[i+3]=d;
        mm[i+4]=e; mm[i+5]=f; mm[i+6]=g; mm[i+7]=h;
      }
-   }
+   
 
    isaac64();          /* fill in the first set of results */
    randcnt=RANDSIZ;    /* prepare to use the first set of results */

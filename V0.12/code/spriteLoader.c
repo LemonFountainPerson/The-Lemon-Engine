@@ -243,8 +243,8 @@ int loadSpriteFromPath(Sprite *inputSprite, const char inputPath[])
 
 	char path[PATH_MAX_LEN] = {0};
 
-	int length = LemonStrncpy(path, SPRITE_ROOT, PATH_MAX_LEN);	
-	length += LemonStrncpy(path + length, inputPath, PATH_MAX_LEN - length);
+	int length = CopyString(path, SPRITE_ROOT, PATH_MAX_LEN);	
+	length += CopyString(path + length, inputPath, PATH_MAX_LEN - length);
 
 	if (length < PATH_MAX_LEN - 4 && !pathHasExtension(path, length))
 	{

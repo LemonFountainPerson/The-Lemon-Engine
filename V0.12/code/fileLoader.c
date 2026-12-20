@@ -30,8 +30,8 @@ bool openFile(const char path[], LemonFileType type, LemonFile *output)
 	}
 
 	char searchPath[PATH_MAX_LEN];
-	int pathLength = LemonStrncpy(searchPath, fileTypeRoots[type], PATH_MAX_LEN);
-	pathLength += LemonStrncpy(searchPath + pathLength, path, PATH_MAX_LEN - pathLength);
+	int pathLength = CopyString (searchPath, fileTypeRoots[type], PATH_MAX_LEN);
+	pathLength += CopyString (searchPath + pathLength, path, PATH_MAX_LEN - pathLength);
 
 	if (pathLength < PATH_MAX_LEN - 4 && !pathHasExtension(searchPath, pathLength))
 	{
@@ -73,7 +73,7 @@ bool openFile(const char path[], LemonFileType type, LemonFile *output)
 		decodeLEMFile(buffer, size);
 	}
 
-	RemoveComments(&buffer, &size, true);
+	RemoveInvalidData(&buffer, &size, true);
 
 	// assign buffer/size here as decoding and remove comments may modify the contents and length of the read data
 	output->type = type;
@@ -348,7 +348,7 @@ bool pathHasExtension(const char path[], int length)
 	return false;
 }
 
-bool RemoveComments(char **inputPtr, int *sizePtr, bool reallocate)
+bool RemoveInvalidData(char **inputPtr, int *sizePtr, bool reallocate)
 {
 	if (inputPtr == NULL || *inputPtr == NULL || sizePtr == NULL || *sizePtr < 1)
 	{
@@ -377,8 +377,15 @@ bool RemoveComments(char **inputPtr, int *sizePtr, bool reallocate)
 			}
 		}
 
-		input[newIndex] = input[oldIndex];
-
+		if (InvalidCharcter(input[oldIndex]))	// replace any invalid characters with space
+		{
+			input[newIndex] = ' ';
+		}
+		else
+		{
+			input[newIndex] = input[oldIndex];
+		}
+		
 		newIndex++;
 		oldIndex++;
 	}
@@ -828,10 +835,10 @@ void writeGameFlagsToFile(FILE *fPtr)
 		if (GameFlags[i].name[0] != '\0')
 		{
 			strcpy(string, "	\"");
-			LemonStrcat(string, GameFlags[i].name, MAX_LEN * 2);
-			LemonStrcat(string, "\": ", MAX_LEN * 2);
+			StringCat(string, GameFlags[i].name, MAX_LEN * 2);
+			StringCat(string, "\": ", MAX_LEN * 2);
 			snprintf(value, MAX_LEN, "%d\n", GameFlags[i].value);
-			int length = LemonStrcat(string, value, MAX_LEN * 2);
+			int length = StringCat(string, value, MAX_LEN * 2);
 			fwrite(string, sizeof(char), length, fPtr);
 		}
 	}

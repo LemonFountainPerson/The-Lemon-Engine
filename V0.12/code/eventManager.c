@@ -983,7 +983,7 @@ GameEventID getEventID(const char input[])
 
 	char inputLower[EVENT_NAME_MAX_LEN] = {0};
 
-	LemonStrncpy(inputLower, input, EVENT_NAME_MAX_LEN);
+	CopyString(inputLower, input, EVENT_NAME_MAX_LEN);
 	StringToLower(inputLower, EVENT_NAME_MAX_LEN);
 	RemoveChar(inputLower, ' ', EVENT_NAME_MAX_LEN);
 
@@ -1018,7 +1018,7 @@ GameEventArg* addGameEventNamedArg(GameEvent *input, const char name[], ArgType 
 		return NULL;
 	}
 
-	LemonStrncpy(input->args[i].name, name, EVENT_ARG_NAME_MAX_LEN);
+	CopyString(input->args[i].name, name, EVENT_ARG_NAME_MAX_LEN);
 	input->args[i].type = type;
 
 	return &input->args[i];
@@ -1140,7 +1140,7 @@ void addGameEventString(GameEvent *input, const char name[], const char val[])
 		return;
 	}
 
-	LemonStrncpy(newArg->data.string, val, MESSAGE_LENGTH);
+	CopyString(newArg->data.string, val, MESSAGE_LENGTH);
 
 	return;
 }

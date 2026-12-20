@@ -553,7 +553,7 @@ void InitialiseObjectCache(ObjectReferenceCache *input, const char name[])
 	}
 
 	ClearObjectReference(&input->cache);
-	LemonStrncpy(input->name, name, OBJECT_NAME_LENGTH);
+	CopyString(input->name, name, OBJECT_NAME_LENGTH);
 
 	return;
 }

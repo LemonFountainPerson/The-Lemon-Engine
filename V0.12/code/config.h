@@ -121,17 +121,18 @@
 #define ASYNC_AUDIO_SIZE_THRESHOLD 250 * KB
 #define AUDIO_STREAM_SIZE_THRESHOLD 10240 * KB
 
-#define TYPED_INPUT_MAX_LEN 100
+#define TYPED_INPUT_MAX_LEN 128
 #define MESSAGE_LENGTH 256
 #define MESSAGE_LOG_COUNT 200
 
-#define CONSOLE_HELP_MAX_LEN 80
+#define CONSOLE_COMMAND_LEN 56
+#define CONSOLE_HELP_LEN 80
 #define MAX_CONSOLE_COMMANDS 56
 #define MAX_CONSOLE_VARIABLES 50
 #define CONVAR_VALUE_LEN 48
 
 #define MAX_LEN 80
-#define EXTENSION_LENGTH 10
+#define EXTENSION_LENGTH 10	    			
 #define PATH_MAX_LEN 128
 #define FILE_HEADER_LENGTH 20
 #define LEMON_FILE_MAX_SIZE 9999999
@@ -166,6 +167,7 @@
 #define INTERP_FRAMERATE(x)			(x * (FRAMERATE_UPDATE_RATE))
 #define FRAMERATE_UPDATE_TICK 		(NS_PER_SECOND / FRAMERATE_UPDATE_RATE)
 
+#define NETWORK_KEY_SIZE 4 		// how many 64 bit chunks for a key to use (e.g: 4 = 256 bit keys)
 #define MAX_TRACKED_OBJECTS 512
 #define MAX_CLIENTS 16
 #define MAX_BLOCKED_CLIENTS 32
@@ -173,6 +175,8 @@
 #define CLIENT_VIEW_DISTANCE 800.0
 #define TRACKED_OBJECT_RATE 2
 #define STREAMED_PACKET_MAX_SIZE 2048
+#define SERVER_CLIENT_SLOT 0
+#define SETUP_STRING_LENGTH 8
 
 
 //-------------------------------------------------------------------------------------------------
