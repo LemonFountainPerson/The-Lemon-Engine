@@ -82,7 +82,7 @@ transmitted safely across the network in a way the receiver can understand.
 - The default behaviour of the Pause menu now includes functionality for Disconnecting from a Server if connected to one, and closing a Server if hosting one.
 
 - Added basic Networking encryption using a Diffie-Hellman exchange a key that is then used for symmetric CBC-encryption. The key size can be modified in increments of
-64 bits via the constant NETWORK_KEY_SIZE in [config.h](V0.12/code/config.h), the default is 256 bit.
+64 bits via the constant NETWORK_KEY_SIZE in [config.h](V0.12/code/config.h) up to 2048 bit, the default is 256 bit.
 
 
 ## Structure Changes

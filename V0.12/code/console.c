@@ -207,6 +207,8 @@ void UpdateConsole(SDL_Window *window, TypedInput *input, World *GameWorld)
 			DrawMessageLogToText(&DebugSettings.consoleHistory, conHistory);
 		}
 
+		RestoreInputLevel(9);
+
 		return;
 	}
 

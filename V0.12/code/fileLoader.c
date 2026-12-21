@@ -509,7 +509,6 @@ int loadLevel(int level, World *GameWorld)
 	}
 
 	GameWorld->GameState = GAMEPLAY;
-	GameWorld->GamePaused = 0;
 
 	return LEMON_SUCCESS;
 }
@@ -1508,6 +1507,11 @@ int ClearLevelData(World *GameWorld)
 	if (GameWorld == NULL)
 	{
 		return MISSING_DATA;
+	}
+
+	if (GameWorld->GamePaused == 1)
+	{
+		ResumeGame(GameWorld);
 	}
 
 	GameWorld->GameState = LOADING;
@@ -2896,7 +2900,7 @@ bool EndOfFile(LemonFile *file)
 	getNextArg(file, checkBuffer, MAX_LEN);
 	file->index = filePos;
 
-	if (strcmp(checkBuffer, "ENDFILE") == 0)
+	if (strcmp(checkBuffer, "ENDFILE") == 0 || checkBuffer[0] == '\0')
 	{
 		return true;
 	}

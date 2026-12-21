@@ -488,7 +488,7 @@ void DisableInput(int level)
 
 void EnableInput(int level)
 {
-	if (level < InputManager.InputLevel || level < 1 || level > MAX_INPUT_LEVEL || InputManager.InputFocuses[level - 1] == 0)
+	if (level < InputManager.InputLevel || level < 1 || level > MAX_INPUT_LEVEL)
 	{
 		return;
 	}
@@ -501,7 +501,7 @@ void EnableInput(int level)
 
 void RestoreInputLevel(int level)
 {
-	if (level < InputManager.InputLevel || level < 1 || level > MAX_INPUT_LEVEL || InputManager.InputFocuses[level - 1] == 0)
+	if (level < InputManager.InputLevel || level < 1 || level > MAX_INPUT_LEVEL || InputManager.InputFocuses[level - 1] <= 0)
 	{
 		return;
 	}
@@ -517,7 +517,7 @@ void RestoreInputLevel(int level)
 		}
 	}
 
-	InputManager.InputLevel = inputLevel;
+	InputManager.InputLevel = inputLevel;	
 
 	return;
 }
