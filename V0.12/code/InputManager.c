@@ -55,42 +55,44 @@ int GetInput(World *GameWorld, SDL_Renderer *screen)
     		break;
 
     	case SDL_EVENT_GAMEPAD_ADDED:
-    		SDL_JoystickID newGamepad = event.gdevice.which;
-
-    		SDL_Gamepad *newJoy = SDL_OpenGamepad(newGamepad);
-
-    		if (newJoy != NULL)	
     		{
-    			if (InputManager.GamePadInput.gamepad != NULL)
+	    		SDL_JoystickID newGamepad = event.gdevice.which;
+
+	    		SDL_Gamepad *newJoy = SDL_OpenGamepad(newGamepad);
+
+	    		if (newJoy != NULL)	
 	    		{
-	    			// to handle multiple controllers at once, deal with it here; the default behaviour is to have one controller at a time
-	    			SDL_CloseGamepad(InputManager.GamePadInput.gamepad);
+	    			if (InputManager.GamePadInput.gamepad != NULL)
+		    		{
+		    			// to handle multiple controllers at once, deal with it here; the default behaviour is to have one controller at a time
+		    			SDL_CloseGamepad(InputManager.GamePadInput.gamepad);
+		    		}
+
+	    			InputManager.GamePadInput.gamepad = newJoy;
+	    			InputManager.GamePadInput.ID = newGamepad;
+
+	    			putConsoleTS("Added gamepad with ID: %d", newGamepad);
 	    		}
-
-    			InputManager.GamePadInput.gamepad = newJoy;
-    			InputManager.GamePadInput.ID = newGamepad;
-
-    			putConsoleTS("Added gamepad with ID: %d", newGamepad);
-    		}
-    		else
-    		{
-    			putConsoleTS("Failed to open gamepad ID: %u", newGamepad);
-    		}
-    		break;
+	    		else
+	    		{
+	    			putConsoleTS("Failed to open gamepad ID: %u", newGamepad);
+	    		}
+    		} break;
 
     	case SDL_EVENT_GAMEPAD_REMOVED:
-    		SDL_JoystickID which = event.gdevice.which;
-
-    		if (which == InputManager.GamePadInput.ID && InputManager.GamePadInput.gamepad != NULL)
     		{
-	    		SDL_CloseGamepad(InputManager.GamePadInput.gamepad);
-	    		
-	    		putConsoleTS("Removed gamepad with ID: %d", InputManager.GamePadInput.ID);
+	    		SDL_JoystickID which = event.gdevice.which;
 
-    			InputManager.GamePadInput.gamepad = NULL;
-    			InputManager.GamePadInput.ID = 0;
-    		}
-    		break;
+	    		if (which == InputManager.GamePadInput.ID && InputManager.GamePadInput.gamepad != NULL)
+	    		{
+		    		SDL_CloseGamepad(InputManager.GamePadInput.gamepad);
+		    		
+		    		putConsoleTS("Removed gamepad with ID: %d", InputManager.GamePadInput.ID);
+
+	    			InputManager.GamePadInput.gamepad = NULL;
+	    			InputManager.GamePadInput.ID = 0;
+	    		}
+    		} break;
 
     	case SDL_EVENT_GAMEPAD_AXIS_MOTION:
     		updateGamepadAxis(&event.gaxis, &InputManager.GamePadInput);

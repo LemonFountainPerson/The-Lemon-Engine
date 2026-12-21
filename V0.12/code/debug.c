@@ -401,23 +401,24 @@ int DisplayObjectDebugInfo(Object *input, int objectNumber, bool goToMouse, Came
 		break;
 
 	case 5:
-		PhysicsComponent *phys = getPhysicsComponent(input, GameWorld);
+		{
+			PhysicsComponent *phys = getPhysicsComponent(input, GameWorld);
 
-		if (phys == NULL)
-		{
-			snprintf(text, DEBUG_TEXT_MAX_LENGTH, "No physics component");
-		}
-		else if (phys->GroundBox == NULL)
-		{
-			snprintf(text, DEBUG_TEXT_MAX_LENGTH, "No ground detected \nIn Air: %d", phys->inAir);
-		}
-		else
-		{
-			snprintf(text, DEBUG_TEXT_MAX_LENGTH, 
-			"GroundBox XPos: %.2f \nGroundBox YPos: %.2f \nGroundBox solid: %d \nGroundBox collide layer: %d \nIn Air: %d", 
-			phys->GroundBox->xPos, phys->GroundBox->yPos, phys->GroundBox->solid, phys->GroundBox->collideLayer, phys->inAir);
-		}
-		break;
+			if (phys == NULL)
+			{
+				snprintf(text, DEBUG_TEXT_MAX_LENGTH, "No physics component");
+			}
+			else if (phys->GroundBox == NULL)
+			{
+				snprintf(text, DEBUG_TEXT_MAX_LENGTH, "No ground detected \nIn Air: %d", phys->inAir);
+			}
+			else
+			{
+				snprintf(text, DEBUG_TEXT_MAX_LENGTH, 
+				"GroundBox XPos: %.2f \nGroundBox YPos: %.2f \nGroundBox solid: %d \nGroundBox collide layer: %d \nIn Air: %d", 
+				phys->GroundBox->xPos, phys->GroundBox->yPos, phys->GroundBox->solid, phys->GroundBox->collideLayer, phys->inAir);
+			}
+		} break;
 
 
 	case 6:

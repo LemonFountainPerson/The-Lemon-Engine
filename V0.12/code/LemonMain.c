@@ -2,6 +2,8 @@
 
 RenderFrame ScreenData = {0};
 
+static EngineClock EngineTime = {0};
+
 
 GameFlag GameFlags[GAME_FLAG_COUNT] = {0};
 
@@ -17,10 +19,6 @@ RenderConfig RenderSettings = {0};
 TextConfig TextSettings = {0};
 
 DebugConfig DebugSettings = {0};
-
-static float deltaTime = 0.0;
-static Uint64 TickNum = 0;		
-static Uint64 EngineStartTime = 0;
 
 
 // Lemon Engine main
@@ -53,11 +51,11 @@ int RunLemonEngine(void)
 		currentFrameTime = SDL_GetTicksNS();
 	    Uint64 delta = (currentFrameTime - lastFrameTime);
 	   	lastFrameTime = currentFrameTime;
-	    deltaTime = (float)delta/NS_PER_SECOND;
+	   	EngineTime.deltaTime = (float)delta/NS_PER_SECOND;
 	    
 	    gameTick += delta;
 	    renderRefresh += delta;
-	    ScreenData.FrameTimer += delta;
+	    EngineTime.FrameTimer += delta;
 
 	    // World updates
 	    while (gameTick >= EngineSettings.TickDelta)
@@ -94,10 +92,17 @@ int StartUpLemonEngine(void)
 
 	// Check for resource data access
 	FuncResult result = CheckResourceData();
-	if (result != LEMON_SUCCESS)
+	if (result == MISSING_DATA)
 	{
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Missing Data", 
 			"Missing Lemon resource data! \nPlease check that the LemonData folder is available and in the same directory as the executable.", ScreenData.Window);
+		return MISSING_DATA;
+	}
+
+	if (result == INVALID_DATA)
+	{
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Invalid Data", 
+			"Lemon Resource data is missing or corrupt! \nPlease re-install the program.", ScreenData.Window);
 		return MISSING_DATA;
 	}
 
@@ -149,7 +154,7 @@ int StartUpLemonEngine(void)
 		return LEMON_ERROR;
 	}
 
-	putConsole("SDL initialised!");
+	putConsole("SDL3 initialised!");
 
 
 	// initialise global data
@@ -163,7 +168,7 @@ int StartUpLemonEngine(void)
 
     srand(time(NULL));
 
-    EngineStartTime = SDL_GetTicks();
+    EngineTime.EngineStartTime = SDL_GetTicks();
     SetTickNumber(0);
 	
     SetWindowIcon("MissingIcon");							// Initial window icon
@@ -230,8 +235,6 @@ int InitialiseScreen(RenderFrame *ScreenData, int width, int height, bool Fullsc
 	ScreenData->Renderer = NULL;
 	ScreenData->Fullscreen = false;
 	ScreenData->Scaled = false;
-	ScreenData->FramesElapsed = 0;
-	ScreenData->FrameTimer  = 0;
 
 	// Any additional flags such as borderless or moveable can be applied here
 	SDL_WindowFlags windowFlag = 0;
@@ -358,7 +361,7 @@ int GameTick(World *GameWorld)
 		return ACTION_DISABLED;
 	}
 
-	TickNum++;
+	EngineTime.TickNumber++;
 
 	updatePreviousPositions(&GameWorld->ObjectList);
 
@@ -393,13 +396,13 @@ int GameFrame(World *GameWorld)
 
 	UpdateObjectsFrame(GameWorld);
 
-	UpdateObjectDisplays(GameWorld, deltaTime);
+	UpdateObjectDisplays(GameWorld, EngineTime.deltaTime);
 
 	#ifdef LEMON_USE_CUSTOM_CALLBACKS
 	Update(GameWorld);
 	#endif
 
-	UpdateNetworking(GameWorld, deltaTime);
+	UpdateNetworking(GameWorld, EngineTime.deltaTime);
 
 	return LEMON_SUCCESS;
 }
@@ -612,38 +615,38 @@ void ChangeGameFlagBy(const char name[], int value)
 
 Uint64 TickNumber(void)
 {
-	return TickNum;
+	return EngineTime.TickNumber;
 }
 
 void SetTickNumber(Uint64 input)
 {
-	TickNum = input;
+	EngineTime.TickNumber = input;
 
 	return;
 }
 
 Uint64 GetTimeMS(void)
 {
-	return SDL_GetTicks() - EngineStartTime;
+	return SDL_GetTicks() - EngineTime.EngineStartTime;
 }
 
 float DeltaTime(void)
 {
-	return deltaTime;
+	return EngineTime.deltaTime;
 }
 
 int FPSCounter(World *GameWorld)
 {
 	static Text *textRef = NULL;
 
-    ScreenData.FramesElapsed++;
+    EngineTime.FramesElapsed++;
 
-	if (ScreenData.FrameTimer > FRAMERATE_UPDATE_TICK)
+	if (EngineTime.FrameTimer > FRAMERATE_UPDATE_TICK)
     {
     	if (DebugSettings.FPSCounter)
 		{
 			char buffer[40] = {0};
-	        snprintf(buffer, 40, "%d FPS", INTERP_FRAMERATE(ScreenData.FramesElapsed));
+	        snprintf(buffer, 40, "%d FPS", INTERP_FRAMERATE(EngineTime.FramesElapsed));
 
 	        if (textRef == NULL)
 	        {
@@ -655,8 +658,8 @@ int FPSCounter(World *GameWorld)
 	        }
 		} 
        
-	    ScreenData.FramesElapsed = 0;
-	    ScreenData.FrameTimer = ScreenData.FramesElapsed % (Uint64)FRAMERATE_UPDATE_TICK;
+	    EngineTime.FramesElapsed = 0;
+	    EngineTime.FrameTimer = EngineTime.FramesElapsed % (Uint64)FRAMERATE_UPDATE_TICK;
     }
 
     if (DebugSettings.FPSCounter == 0 && textRef != NULL)

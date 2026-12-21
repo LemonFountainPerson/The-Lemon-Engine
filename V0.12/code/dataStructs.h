@@ -264,15 +264,15 @@ typedef enum CurrentAction
 
 typedef enum ParentType 
 {
-	DEFAULT_LINK 		= 	0x00000000,
-	FINAL_LINK			= 	0x00000001,
-	POSITION_LINK 		= 	0x00000002,
-	DIRECTION_LINK   	= 	0x00000004,
-	SPRITE_LINK 		= 	0x00000008,
-	ANIMATION_LINK		= 	0x00000010,
-	TRANSPARENCY_LINK	= 	0x00000020,
-	HIDDEN_LINK			=	0x00000040,
-	PARENTLINK_CONFIRM	=	0x80000000
+	DEFAULT_LINK 		= 	0x0000,
+	FINAL_LINK			= 	0x0001,
+	POSITION_LINK 		= 	0x0002,
+	DIRECTION_LINK   	= 	0x0004,
+	SPRITE_LINK 		= 	0x0008,
+	ANIMATION_LINK		= 	0x0010,
+	TRANSPARENCY_LINK	= 	0x0020,
+	HIDDEN_LINK			=	0x0040,
+	PARENTLINK_CONFIRM	=	0x0080
 } ParentType;
 
 
@@ -852,6 +852,17 @@ typedef struct ObjectHealth
 	Object *hitbox;
 } ObjectHealth;
 
+typedef struct ParryAbility
+{
+	float damageBoost;
+	int boostDuration;
+	Uint64 boostEndTick;
+
+	int parryLength;
+	int cooldown;
+	Uint64 parryEndTick;
+} ParryAbility;
+
 typedef struct HurtBox
 {
 	GroupType group;
@@ -983,6 +994,7 @@ typedef struct ObjectNetworking
 typedef union ComponentType
 {
 	ObjectHealth ObjectHealth;
+	ParryAbility ParryAbility;
 	HurtBox HurtBox;
 	TileMap TileMap;
 	Polygon Polygon;
@@ -1007,6 +1019,7 @@ typedef struct ComponentList
 typedef struct ComponentData
 {
 	ComponentList ObjectHealth;
+	ComponentList ParryAbility;
 	ComponentList HurtBox;
 	ComponentList TileMap;
 	ComponentList Polygon;
@@ -1271,9 +1284,6 @@ typedef struct RenderFrame
 	int HUDHeight;
 	float TextXRatio;
 	float TextYRatio;
-
-	int FramesElapsed;
-	Uint64 FrameTimer;
 } RenderFrame;
 
 
@@ -2042,6 +2052,9 @@ typedef struct EngineClock
 	Uint64 TickNumber;
 	Uint64 EngineStartTime;
 	float deltaTime;
+
+	int FramesElapsed;
+	Uint64 FrameTimer;
 } EngineClock;
 
 #endif

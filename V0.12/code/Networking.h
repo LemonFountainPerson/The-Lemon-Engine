@@ -201,11 +201,3 @@ NetworkKey GetRandomNetworkKey(void);
 NetworkKey ModularPower(NetworkKey base, NetworkKey power, NetworkKey modulus);
 
 
-void randinitTime(void);
-
-void randinit(NetworkKey seed);
-
-void isaac64(void);
-
-Uint64 rand64(void);
-

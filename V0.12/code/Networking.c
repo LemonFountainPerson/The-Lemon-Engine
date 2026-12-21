@@ -1080,8 +1080,7 @@ void attemptClientConnect(World *GameWorld, float deltaTime)
 
 	if (status == NET_FAILURE || mySlot->Timer > GetConVarAsFloat("net_connectiontimeout"))
 	{
-		disconnect();
-		putConsoleError("Server not found!");	
+		disconnectWithMessage("Server not found!");
 	}
 	
 	return;

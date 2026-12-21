@@ -18,6 +18,7 @@ int InitialisePlayerObject(Object *Player, World *GameWorld)
 	
 	setRotateMode(Player, LEFT_RIGHT_ROTATION);
 	addPhysics(Player, true, GameWorld);
+	addParryAbility(Player, 60, 20, GameWorld);
 
 	//addObjectHealthWithHitbox(Player, 100, GROUP_FRIENDLY, 0, 0, 32, 32, GameWorld);
 
@@ -193,6 +194,11 @@ int PlayerPlatformerPhysics(PlayerData *Player, World *GameWorld)
 		Player->jumpHeld = false;
 	}
 
+	if (ButtonPressed(LMN_INTERACT3))
+	{
+		activateParry(Player->PlayerPtr, GameWorld);
+	}
+
 	HandlePlayerInteract(Player, GameWorld);
 
 
@@ -204,6 +210,8 @@ int PlayerPlatformerPhysics(PlayerData *Player, World *GameWorld)
 	{
 		PlayerBox->xFlip = -1;
 	}
+
+	bool parrying = isParrying(Player->PlayerPtr, GameWorld);
 
 	// Movement velocity acceleration/decceleration
 	float forwardFriction = 1.0;
@@ -224,7 +232,10 @@ int PlayerPlatformerPhysics(PlayerData *Player, World *GameWorld)
 			forwardFriction = 0.89;
 		}
 
-		PlayerBox->forwardVelocity += hAxis;
+		if (!parrying)
+		{
+			PlayerBox->forwardVelocity += hAxis;
+		}
 	}
 
 	if (PlayerBox->crouch != 0 && phys->inAir < 1)
@@ -255,10 +266,11 @@ int PlayerPlatformerPhysics(PlayerData *Player, World *GameWorld)
 		PlayerBox->ySize = 50;
 	}
 
-	if ((jump && !Player->jumpHeld && phys->inAir < Player->coyoteFrames && Player->jumpProgress == 0) || (PlayerBox->yVelocity > 0.0 && Player->jumpProgress > 0) )
+	if ((!parrying && jump && !Player->jumpHeld && phys->inAir < Player->coyoteFrames && Player->jumpProgress == 0) || (PlayerBox->yVelocity > 0.0 && Player->jumpProgress > 0) )
 	{
 		PlayerJump(Player, jump, GameWorld);
 	}
+
 
 	float worldBoundX = GetConVarAsFloat("ply_boundx");
 	float worldBoundY = GetConVarAsFloat("ply_boundy");
@@ -449,6 +461,36 @@ int animatePlayer(PlayerData *Player, World *GameWorld)
 	PhysicsBox *PlayerBox = getBox(PlayerObj);
 	DisplayData *PlayerDisplay = getDisplay(PlayerObj);
 	int inAir = getPhysicsAirTime(PlayerObj, GameWorld);
+
+
+	if (isParrying(PlayerObj, GameWorld))
+	{
+		if (inAir == 0)
+		{
+			SwitchAnimation("Parry", PlayerDisplay);
+		}
+		else
+		{
+			SwitchAnimation("ParryAir", PlayerDisplay);	
+		}
+
+		return LEMON_SUCCESS;
+	}
+
+	if (hitParry(PlayerObj, GameWorld))
+	{
+		if (inAir == 0)
+		{
+			SwitchAnimation("ParryHit", PlayerDisplay);
+		}
+		else
+		{
+			SwitchAnimation("ParryHitAir", PlayerDisplay);	
+			PlayerBox->yVelocity = 1.0;
+		}
+
+		return LEMON_SUCCESS;
+	}
 	
 	if (Player->jumpProgress > 0)
 	{

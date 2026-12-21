@@ -245,7 +245,7 @@ void encodeLEMFileAndSave(const char name[PATH_MAX_LEN])
 
 		for (int i = 0; i < readData; i++)
 		{
-			data[i] = swapNybbles(data[i] + prev) ^ 0b1000000;
+			data[i] = swapNybbles(data[i] + prev) ^ 0x80;
 			prev = data[i] + 3;
 		}
 
@@ -298,7 +298,7 @@ void decodeLEMFileAndSave(const char name[PATH_MAX_LEN])
 		for (int i = 0; i < readData; i++)
 		{
 			Uint8 prevTemp = data[i];
-			data[i] = swapNybbles(data[i] ^ 0b1000000) - prev;
+			data[i] = swapNybbles(data[i] ^ 0x80) - prev;
 			prev = prevTemp + 3;
 		}
 
@@ -325,7 +325,7 @@ void decodeLEMFile(char *input, int size)
 	while(pos < size)
 	{
 		char prevTemp = input[pos];
-		input[pos] = swapNybbles(input[pos] ^ 0b1000000) - prev;
+		input[pos] = swapNybbles(input[pos] ^ 0x80) - prev;
 		prev = prevTemp + 3;
 		pos++;
 	}
@@ -2455,7 +2455,7 @@ FuncResult getNextArg(LemonFile *file, char buffer[], int capacity)
 		buffer[i] = fileData[file->index];
 		file->index++;
 
-		if ((buffer[i] & 0b10000000) > 0 && (i + 4) >= capacity)
+		if ((buffer[i] & 0x80) > 0 && (i + 4) >= capacity)
 		{
 			// unicode! skip if there are less than 4 bytes available
 			buffer[i] = '\0';

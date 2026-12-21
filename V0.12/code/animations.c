@@ -48,7 +48,7 @@ SpriteSet* loadSpriteSetFromFile(const char FileName[], SpriteSetList *setList, 
 
 			if (NextArgStartsWith(&file, '{'))
 			{
-				loadFrameEvents(&file, newFrame, newAnimation);
+				loadFrameArguments(&file, newFrame, newAnimation);
 			}
 		}
 		else if (strcmp(argBuffer, "addsprite:") == 0 || strcmp(argBuffer, "newsprite:") == 0)
@@ -74,32 +74,7 @@ SpriteSet* loadSpriteSetFromFile(const char FileName[], SpriteSetList *setList, 
 			// apply extra arguments to sprite
 			if (NextArgStartsWith(&file, '{'))
 			{
-				if (loaded == NULL)
-				{
-					ConsumeStatementUntil(&file, '}');
-					continue;
-				}
-
-				getNextArg(&file, argBuffer, MAX_LEN);
-			
-				while (argBuffer[0] != '}' && !EndOfFile(&file))
-				{
-					getNextArg(&file, argBuffer, MAX_LEN);
-
-					if (StringEquals(argBuffer, "setname"))
-					{
-						getNextArg(&file, argBuffer, MAX_LEN);
-						CopyString(loaded->name, argBuffer, MAX_LEN);
-					}
-					else if (StringEquals(argBuffer, "pixelmode"))
-					{
-						SDL_SetTextureScaleMode(loaded->texture, SDL_SCALEMODE_PIXELART);
-					}
-					else if (StringEquals(argBuffer, "linearmode") || StringEquals(argBuffer, "aliasingmode"))
-					{
-						SDL_SetTextureScaleMode(loaded->texture, SDL_SCALEMODE_LINEAR);
-					}
-				}
+				loadSpriteArguments(&file, loaded);
 			}
 		}
 		else if (strcmp(argBuffer, "copy:") == 0)
@@ -171,7 +146,7 @@ SpriteSet* loadSpriteSetFromFile(const char FileName[], SpriteSetList *setList, 
 	return newSet;
 }
 
-void loadFrameEvents(LemonFile *file, AnimationFrame *newFrame, Animation *anim)
+void loadFrameArguments(LemonFile *file, AnimationFrame *newFrame, Animation *anim)
 {
 	if (newFrame == NULL || anim->frameCount < 1)
 	{
@@ -245,6 +220,39 @@ void loadFrameEvents(LemonFile *file, AnimationFrame *newFrame, Animation *anim)
 		}
 
 		getNextArg(file, buffer, MAX_LEN);
+	}
+
+	return;
+}
+
+void loadSpriteArguments(LemonFile *file, Sprite *loaded)
+{
+	if (loaded == NULL)
+	{
+		ConsumeStatementUntil(file, '}');
+		return;
+	}
+
+	char argument[MAX_LEN];
+	getNextArg(file, argument, MAX_LEN);
+
+	while (argument[0] != '}' && !EndOfFile(file))
+	{
+		getNextArg(file, argument, MAX_LEN);
+
+		if (StringEquals(argument, "setname"))
+		{
+			getNextArg(file, argument, MAX_LEN);
+			CopyString(loaded->name, argument, MAX_LEN);
+		}
+		else if (StringEquals(argument, "pixelmode"))
+		{
+			SDL_SetTextureScaleMode(loaded->texture, SDL_SCALEMODE_PIXELART);
+		}
+		else if (StringEquals(argument, "linearmode") || StringEquals(argument, "aliasingmode"))
+		{
+			SDL_SetTextureScaleMode(loaded->texture, SDL_SCALEMODE_LINEAR);
+		}
 	}
 
 	return;

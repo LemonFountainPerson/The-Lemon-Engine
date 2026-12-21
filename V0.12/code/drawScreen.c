@@ -316,36 +316,32 @@ int renderObject(Camera inputCamera, Object *input, SDL_Renderer *Screen, World 
 		inputRenderMode = spritePtr.RenderMode;
 	}
 
-	if (inputRenderMode == TILE)
+	if (inputRenderMode != TILE)
 	{
-		goto Skip_Render_Effects;
+		float centerX = screenX + (inputBox.xSize / 2);
+		float centerY = screenY + (inputBox.ySize / 2);
+
+		if (inputRenderMode == SINGLE)
+		{
+			inputBox.xSize = (float)spritePtr.width;
+			inputBox.ySize = (float)spritePtr.height;
+			screenX = centerX - (inputBox.xSize / 2);
+			screenY = centerY - (inputBox.ySize / 2);
+		}
+
+		if (inputData.size > 0.00001 && fabs(inputData.size - 1.0) > 0.0001)	// Modify box size/pos and rendermode if size value is set to a non 1.0 value
+		{
+			inputBox.xSize = (inputBox.xSize * inputData.size);
+			inputBox.ySize = (inputBox.ySize * inputData.size);
+
+			inputBox.xPos = (centerX - (inputBox.xSize / 2));
+			inputBox.yPos = (centerY - (inputBox.ySize / 2));	
+			screenX = centerX - (inputBox.xSize / 2);
+			screenY = centerY - (inputBox.ySize / 2);
+
+			inputRenderMode = SCALE;				
+		}
 	}
-
-	float centerX = screenX + (inputBox.xSize / 2);
-	float centerY = screenY + (inputBox.ySize / 2);
-
-	if (inputRenderMode == SINGLE)
-	{
-		inputBox.xSize = (float)spritePtr.width;
-		inputBox.ySize = (float)spritePtr.height;
-		screenX = centerX - (inputBox.xSize / 2);
-		screenY = centerY - (inputBox.ySize / 2);
-	}
-
-	if (inputData.size > 0.00001 && fabs(inputData.size - 1.0) > 0.0001)	// Modify box size/pos and rendermode if size value is set to a non 1.0 value
-	{
-		inputBox.xSize = (inputBox.xSize * inputData.size);
-		inputBox.ySize = (inputBox.ySize * inputData.size);
-
-		inputBox.xPos = (centerX - (inputBox.xSize / 2));
-		inputBox.yPos = (centerY - (inputBox.ySize / 2));	
-		screenX = centerX - (inputBox.xSize / 2);
-		screenY = centerY - (inputBox.ySize / 2);
-
-		inputRenderMode = SCALE;				
-	}
-
-	Skip_Render_Effects:
 
 	float screenX2 = screenX + inputBox.xSize;
 	float screenY2 = screenY + inputBox.ySize;

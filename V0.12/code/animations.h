@@ -1,6 +1,8 @@
 SpriteSet* loadSpriteSetFromFile(const char FileName[], SpriteSetList *setList, int desiredID);
 
-void loadFrameEvents(LemonFile *file, AnimationFrame *newFrame, Animation *anim);
+void loadFrameArguments(LemonFile *file, AnimationFrame *newFrame, Animation *anim);
+
+void loadSpriteArguments(LemonFile *file, Sprite *loaded);
 
 
 FuncResult StopAnimation(DisplayData *inputData);
