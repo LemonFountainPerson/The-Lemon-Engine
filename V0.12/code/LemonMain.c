@@ -92,18 +92,11 @@ int StartUpLemonEngine(void)
 
 	// Check for resource data access
 	FuncResult result = CheckResourceData();
-	if (result == MISSING_DATA)
+	if (result != LEMON_SUCCESS)
 	{
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Missing Data", 
 			"Missing Lemon resource data! \nPlease check that the LemonData folder is available and in the same directory as the executable.", ScreenData.Window);
-		return MISSING_DATA;
-	}
-
-	if (result == INVALID_DATA)
-	{
-		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Invalid Data", 
-			"Lemon Resource data is missing or corrupt! \nPlease re-install the program.", ScreenData.Window);
-		return MISSING_DATA;
+		return result;
 	}
 
 	// SDL initialisation
