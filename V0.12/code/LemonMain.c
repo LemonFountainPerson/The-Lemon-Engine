@@ -90,7 +90,7 @@ FuncResult RunLemonEngine(void)
 FuncResult StartUpLemonEngine(void)
 {
 	InitialiseConsole();
-	putConsole("\nStarting up...\n");
+	putConsole("Starting up...");
 
 	// Check for resource data access
 	FuncResult result = CheckResourceData();
@@ -101,7 +101,7 @@ FuncResult StartUpLemonEngine(void)
 		return result;
 	}
 
-	putConsole("Resource check OK!\n");
+	putConsole("Resource check OK!");
 
 
 	// SDL initialisation
@@ -135,7 +135,7 @@ FuncResult StartUpLemonEngine(void)
 		return LEMON_ERROR;
 	}
 
-	putConsole("SDL subsystems start OK!\n");
+	putConsole("SDL subsystems start OK!");
 
 	if (InitialiseScreen(&ScreenData, H_RESOLUTION, V_RESOLUTION, false) != LEMON_SUCCESS)
 	{
@@ -152,7 +152,7 @@ FuncResult StartUpLemonEngine(void)
 		return LEMON_ERROR;
 	}
 
-	putConsole("Renderer creation OK!\n");
+	putConsole("Renderer creation OK!");
 
 
 	// initialise global data

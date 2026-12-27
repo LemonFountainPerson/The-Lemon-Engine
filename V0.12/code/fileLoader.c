@@ -661,7 +661,7 @@ int saveSettings(int saveFile, World *GameWorld)
 
 	char buffer[200] = {0};
 
-	snprintf(buffer, 200, "\nUsername: \"%s\"\n", getMyUsername());
+	snprintf(buffer, 200, "\nUserName: \"%s\"\n", getMyUsername());
 	fwrite(buffer, sizeof(char), strlen(buffer), fPtr);
 
 	snprintf(buffer, 200, "Resolution: %d %d\n", ScreenData.screenWidth, ScreenData.screenHeight);

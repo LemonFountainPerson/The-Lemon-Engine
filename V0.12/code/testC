@@ -1,2 +1,0 @@
-#!/bin/bash
-gcc test.c -o test `pkg-config --libs --cflags sdl3` -lSDL3 -lSDL3_net -lSDL3_image -lSDL3_ttf -lSDL3_mixer -O3 -m64 -lm --all-warnings

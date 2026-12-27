@@ -21,6 +21,9 @@ typedef enum LemonKey
 	// These keys represent the physical button locations, not necessarily their values 
 	// 48 - 57, 65 - 90 are reserved for ASCII keys
 	LMN_ESCAPE,
+	LMN_LCONTROL,
+	LMN_RCONTROL,
+	LMN_ALT,
 	LMN_GRAVE,
 	LMN_ENTER,
 	LMN_SPACE,

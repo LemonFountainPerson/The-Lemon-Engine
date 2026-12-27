@@ -128,6 +128,23 @@ void UpdateTyping(SDL_Window *window, TypedInput *userInput, World *GameWorld)
 		SetCursorPos();
 	}
 
+	// paste
+	if (ButtonHeld(LMN_LCONTROL) && ButtonPressed('V'))
+	{
+		if (SDL_HasClipboardText())
+		{
+			char *text = SDL_GetClipboardText();
+			InputTyping(text, &TextSettings.userInput);
+
+			SDL_free(text);
+		}
+	}
+	// copy
+	if (ButtonHeld(LMN_LCONTROL) && ButtonPressed('C'))
+	{
+		SDL_SetClipboardText(TextSettings.userInput.string);
+	}
+
 	if (ButtonPressed(LMN_LEFTARROW))
 	{
 		AcknowledgeButton(LMN_LEFTARROW);

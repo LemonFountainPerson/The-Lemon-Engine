@@ -141,6 +141,18 @@ LemonKey getKeyboardInput(SDL_KeyboardEvent *key)
 			keyCode = LMN_ESCAPE;
 			break;
 
+		case SDL_SCANCODE_LCTRL:
+			keyCode = LMN_LCONTROL;
+			break;
+
+		case SDL_SCANCODE_RCTRL:
+			keyCode = LMN_RCONTROL;
+			break;
+
+		case SDL_SCANCODE_LALT:
+			keyCode = LMN_ALT;
+			break;
+
 		case SDL_SCANCODE_SPACE:
 			keyCode = LMN_SPACE;
 			break;
