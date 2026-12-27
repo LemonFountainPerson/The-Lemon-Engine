@@ -748,7 +748,7 @@ int insertLineBreaks(char *input, int maxLength)
 			lastSpace = Index;
 		}
 
-		Index = utf8_setIndex();
+		Index = utf8_getIndex();
 
 		if (distance > maxLength)
 		{
@@ -856,7 +856,7 @@ int displayNextCharacter(TextBox *inputText, World *GameWorld)
 
 	int decodedIndex = inputText->currentIndex;
 	int decodedChar = utf8_decode_next(inputText->textPhrase, decodedIndex, MAX_TEXT_LENGTH);
-	inputText->currentIndex = utf8_setIndex();
+	inputText->currentIndex = utf8_getIndex();
 
 	// Finished creating text
 	if (decodedChar == '\0' || inputText->currentIndex >= MAX_TEXT_LENGTH || ObjectDeleted(inputText->Box))
@@ -1040,7 +1040,7 @@ void setTextBoxColor(TextBox *inputText, int *decodedIndex)
 
 	*decodedIndex = index;
 	utf8_decode_next(inputText->textPhrase, index, MAX_TEXT_LENGTH);
-	inputText->currentIndex = utf8_setIndex();
+	inputText->currentIndex = utf8_getIndex();
 
 	return;
 }

@@ -1,26 +1,35 @@
-EXPORT int RunLemonEngine(void);
+EXPORT FuncResult RunLemonEngine(void);
 
-EXPORT int StartUpLemonEngine(void);
+EXPORT FuncResult StartUpLemonEngine(void);
 
-EXPORT int CloseGame(World *GameWorld, RenderFrame *ScreenData);
+EXPORT FuncResult CloseGame(RenderFrame *ScreenData);
 
 
 EXPORT FuncResult CheckResourceData(void);
 
-EXPORT int InitialiseScreen(RenderFrame *ScreenData, int width, int height, bool Fullscreen);
+EXPORT FuncResult InitialiseScreen(RenderFrame *ScreenData, int width, int height, bool Fullscreen);
+
+EXPORT FuncResult CleanUpSDLRenderer(RenderFrame *ScreenData);
+
+EXPORT bool SetWindowIcon(const char fileName[]);
+
+EXPORT bool SetWindowTitle(const char newTitle[]);
+
+EXPORT FuncResult setVsync(bool enabled);
+
 
 EXPORT World* InitialiseWorld(void);
 
-EXPORT int InitialiseBackGround(BackgroundData *input);
-
 EXPORT void DestroyWorld(World *GameWorld);
 
+EXPORT FuncResult InitialiseBackGround(BackgroundData *input);
 
-EXPORT int GameTick(World *GameWorld);
 
-EXPORT int GameFrame(World *GameWorld);
+EXPORT FuncResult GameTick(World *GameWorld);
 
-EXPORT int Render(World *GameWorld, RenderFrame *ScreenData);
+EXPORT FuncResult GameFrame(World *GameWorld);
+
+EXPORT FuncResult Render(World *GameWorld, RenderFrame *ScreenData);
 
 EXPORT void RenderEngine(Camera renderCamera, World *GameWorld, SDL_Renderer *Screen);
 
@@ -33,7 +42,7 @@ EXPORT Uint64 GetTimeMS(void);
 
 EXPORT float DeltaTime(void);
 
-EXPORT int FPSCounter(World *GameWorld);
+EXPORT void FPSCounter(World *GameWorld);
 
 
 EXPORT void AddGameFlag(const char name[], int startValue);
@@ -75,11 +84,16 @@ EXPORT void DrawMessageLogToText(MessageLog *log, Text *renderText);
 EXPORT void AddMessageToChat(const char msg[], int ID, Uint64 tickSent);
 
 
-EXPORT int ResetCamera(Camera *inputCam);
+EXPORT FuncResult ResetCamera(Camera *inputCam);
 
-int SetCameraToHUD(Camera *inputCam);
+EXPORT FuncResult SetCameraToHUD(Camera *inputCam);
 
-EXPORT int setCameraPos(Camera *input, float xPos, float yPos);
+EXPORT FuncResult setCameraPos(Camera *input, float xPos, float yPos);
+
+
+EXPORT FuncResult setTickRate(int desiredTickRate);
+
+EXPORT FuncResult setRenderRefreshRate(int desiredRenderRate);
 
 void InitialiseEngineSettings(void);
 
@@ -90,20 +104,7 @@ void InitialiseTextSettings(void);
 void InitialiseDebugSettings(void);
 
 
-EXPORT int setTickRate(int desiredTickRate);
-
-EXPORT int setRenderRefreshRate(int desiredRenderRate);
-
-EXPORT int SetGravity(World *GameWorld, float force, float directionDegrees);
-
-
-EXPORT bool SetWindowIcon(const char fileName[]);
-
-EXPORT bool SetWindowTitle(const char newTitle[]);
-
-EXPORT int setVsync(bool enabled);
-
-EXPORT int cleanUpSDLRenderer(RenderFrame *ScreenData);
+EXPORT FuncResult SetGravity(World *GameWorld, float force, float directionDegrees);
 
 
 EXPORT int clamp(int input, int lowerBound, int upperBound);

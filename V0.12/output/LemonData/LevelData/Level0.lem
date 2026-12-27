@@ -12,8 +12,8 @@ OBJECT: 1, 360, 0, 1, 1, 1
 
 
 
-OBJECT:	"MovingPlatform_Horizontal"	900	192	500	5	100 	{ setname platform } 
-OBJECT: "MovingPlatform_Vertical"	1000	0	300	1	0
+OBJECT:	"MovingPlatform_Horizontal"	900	192	500	5	100 	{ setname platform, TrackOverNetwork } 
+OBJECT: "MovingPlatform_Vertical"	1000	0	300	1	0   { TrackOverNetwork }
 
 LVFLAG:	SETBG,	1, 1
 # These two commands are equivalent

@@ -3532,7 +3532,7 @@ bool MouseClickedObject(Object *input, Camera inputCam)
 }
 
 
-static int depthCounter = 0;
+static int LemonDepthCounter = 0;
 
 int MoveObject(Object *inputObject, World *GameWorld)
 {
@@ -3546,7 +3546,7 @@ int MoveObject(Object *inputObject, World *GameWorld)
 		return ACTION_DISABLED;
 	}
 
-	depthCounter = 0;
+	LemonDepthCounter = 0;
 
 	moveObjectX(inputObject, GameWorld);
 	moveObjectY(inputObject, GameWorld);
@@ -4321,7 +4321,7 @@ int resolveForwardCollision(PhysicsBox *movingBox, World *GameWorld)
 
 	// regular collision
 	Object *currentObject = NULL;
-	depthCounter++;
+	LemonDepthCounter++;
 
 	while (travelCount > 0)
 	{
@@ -4343,7 +4343,7 @@ int resolveForwardCollision(PhysicsBox *movingBox, World *GameWorld)
 		{
 			PhysicsBox *collideBox = getBox(currentObject);
 
-			if (evaluateIfCollidePush(movingBox, collideBox) && depthCounter < COLLISION_DEPTH)
+			if (evaluateIfCollidePush(movingBox, collideBox) && LemonDepthCounter < COLLISION_DEPTH)
 			{
 				float tempVelocity = collideBox->forwardVelocity;
 				double tempDirection = collideBox->direction;

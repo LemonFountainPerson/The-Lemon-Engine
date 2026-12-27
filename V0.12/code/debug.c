@@ -2,7 +2,7 @@
 
 
 // Controls what colour is printed for each solid type
-const Uint32 colourMap[8] = {	0x00FF00FF, 0x00FF1010, 0x00FF1010, 0x00FFAA00, 
+const Uint32 HitboxColourMap[8] = {	0x00FF00FF, 0x00FF1010, 0x00FF1010, 0x00FFAA00, 
 							 	0x00F8F800, 0x000010FF, 0x00AAFF10, 0x0000DDDD};
 
 
@@ -110,7 +110,7 @@ int renderHitbox(Camera inputCamera, PhysicsBox *inputBox, SDL_Renderer *Screen)
 		return MISSING_DATA;
 	}
 
-	uint32_t colour = colourMap[inputBox->solid % 8];
+	uint32_t colour = HitboxColourMap[inputBox->solid % 8];
 
 	SDL_SetRenderDrawColor(Screen, (colour & 0x00FF0000) >> 16, (colour & 0x0000FF00) >> 8, (colour & 0x000000FF), 0xFF);
 	

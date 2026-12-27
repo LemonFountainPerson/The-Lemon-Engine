@@ -69,8 +69,5 @@ EXPORT void AcknowledgeGamePad(void);
 EXPORT void AcknowledgeButton(LemonKey Key);
 
 
-EXPORT int setTickRate(int desiredTickRate);
-
-
 EXPORT void MasterControls(World *GameWorld, SDL_Window *window);
 

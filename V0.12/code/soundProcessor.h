@@ -50,13 +50,13 @@ int IterateAudio(Camera positionCam);
 int applyAudioPositionEffect(SoundInstance *input, Camera positionCam);
 
 
-int InitialiseAudio(void);
+bool InitialiseAudio(void);
 
 SoundInstance* createNewSoundInstance(ChannelName Channel);
 
 int deleteSoundInstance(SoundInstance *inputSound, ChannelName channel);
 
-int cleanUpAudioData(void);
+void CleanUpAudioData(void);
 
 
 int UpdateChannelGain(ChannelName channel);

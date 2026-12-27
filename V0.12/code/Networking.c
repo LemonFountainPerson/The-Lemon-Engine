@@ -1,6 +1,6 @@
 #include "LemonEngine.h"
 
-static int outgoing = 0;
+//static int outgoing = 0;
 
 // isaac64 RNG should only be used by Networking, as it is often re-seeded for encryption (For regular game RNG use PickRandomIntBetween or PickRandomFloatBetween)
 void randinitTime(void);
@@ -12,10 +12,16 @@ void isaac64(void);
 Uint64 rand64(void);
 
 
-void InitialiseNetworkData(void)
+bool InitialiseNetwork(void)
 {
+	if (!NET_Init())
+	{
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", "Failed to initialise Networking! \nEnsure SDL3_net.dll is in directory with executable.", NULL);
+
+		return false;
+	}
+
 	Networking.connectMode = OFFLINE;
-	Networking.connectionStatus = CONNECT_STATE_DISCONNECTED;
 	Networking.NetworkTick = 0;
 
 	InitialiseMessageLog(&Networking.Chat, 20);
@@ -52,9 +58,13 @@ void InitialiseNetworkData(void)
 
 	CopyString(Networking.setUpString, LEMON_VERSION, SETUP_STRING_LENGTH);
 
-	return;
+	return true;
 }
 
+bool IsOnline(void)
+{
+	return (Networking.connectMode == CLIENT || Networking.connectMode == SERVER);
+}
 
 bool openServer(const char ip[], Uint16 portNumber, World *GameWorld)
 {	
@@ -86,15 +96,14 @@ bool openServer(const char ip[], Uint16 portNumber, World *GameWorld)
 	if (ip == NULL || ip[0] == '\0' || strcmp(ip, "NULL") == 0)
 	{
 		Networking.serverAddress = NULL;
-		Networking.connectionStatus = CONNECT_STATE_CREATING_SOCKET;
+		Networking.connectMode = SERVER_CREATING_SOCKET;
 	}
 	else
 	{
 		Networking.serverAddress = NET_ResolveHostname(ip);
-		Networking.connectionStatus = CONNECT_STATE_RESOLVING_ADDRESS;
+		Networking.connectMode = SERVER_RESOLVING_ADDRESS;
 	}
 
-	Networking.connectMode = SERVER;
 	Networking.serverPort = portNumber;
 	Networking.timeElapsed = 0.0;
 
@@ -112,7 +121,6 @@ void closeServer(void)
 	}
 
 	Networking.connectMode = OFFLINE;
-	Networking.connectionStatus = CONNECT_STATE_DISCONNECTED;
 
 	for (int i = 0; i < MAX_BLOCKED_CLIENTS; i++)
 	{
@@ -156,7 +164,7 @@ void closeServer(void)
 	return;
 }
 
-bool connect(const char ip[], Uint16 portNumber)
+bool ConnectToServer(const char ip[], Uint16 portNumber)
 {
 	if (!LEMON_NETWORKING_ENABLED)
 	{
@@ -171,7 +179,7 @@ bool connect(const char ip[], Uint16 portNumber)
 
 	if (Networking.connectMode == CLIENT)
 	{
-		disconnect();
+		DisconnectFromServer();
 	}
 
 	Networking.streamedData = malloc(sizeof(LargePacketBuffer));
@@ -188,25 +196,19 @@ bool connect(const char ip[], Uint16 portNumber)
 		return false;
 	}
 
-	Networking.connectMode = CLIENT;
-	Networking.connectionStatus = CONNECT_STATE_RESOLVING_ADDRESS;
+	Networking.connectMode = CLIENT_RESOLVING_ADDRESS;
 	Networking.serverPort = portNumber;
 	Networking.timeElapsed = 0.0;
 
 	return true;
 }
 
-void disconnect(void)
+void DisconnectFromServer(void)
 {
 	if (Networking.connectMode != CLIENT)
 	{
 		return;
 	}
-
-	CopyString(Networking.serverUsername, getMyUsername(), MAX_LEN);
-	Networking.clientID = NO_CLIENT_ID;
-	Networking.connectMode = OFFLINE;
-	Networking.connectionStatus = CONNECT_STATE_DISCONNECTED;
 
 	if (Networking.serverAddress != NULL)
 	{
@@ -220,26 +222,34 @@ void disconnect(void)
 		Networking.streamedData = NULL;
 	}
 
-	ClearClientSlot(SERVER_CLIENT_SLOT);
-
 	CleanUpUnownedTrackedObjects();
 	resetTrackedObjects();
 
+	if (Networking.Clients[SERVER_CLIENT_SLOT].State == CLIENT_STATE_JOINED)
+	{
+		NetworkPacket packet = {0};
+		packet.type = PACKET_CLIENT_DISCONNECTED;
+		packet.tickSent = TickNumber();
+		packet.data.disconnect.clientID = Networking.clientID;
+		strcpy(packet.data.disconnect.reason, "Disconnect by user");
+
+		WritePacketToClient(SERVER_CLIENT_SLOT, packet);
+		SDL_Delay(50);
+	}
+
+	ClearClientSlot(SERVER_CLIENT_SLOT);
+	Networking.connectMode = OFFLINE;
+	Networking.clientID = NO_CLIENT_ID;
+	CopyString(Networking.serverUsername, getMyUsername(), MAX_LEN);
+	
 	return;
 }
 
-void disconnectWithMessage(const char message[])
+void DisconnectWithMessage(const char message[])
 {
-	if (message != NULL)
-	{
-		putConsole("Disconnecting... (%s)", message);
-	}
-	else
-	{
-		putConsole("Disconnecting...");
-	}
+	putConsole("Disconnecting... (%s)", message);
 
-	disconnect();
+	DisconnectFromServer();
 
 	return;
 }
@@ -252,8 +262,10 @@ void CleanUpNetworkData(void)
 	}
 	else if (Networking.connectMode == CLIENT)
 	{
-		disconnect();
+		DisconnectFromServer();
 	}
+
+	NET_Quit();
 
 	return;
 }
@@ -309,7 +321,7 @@ void resetTrackedObjects(void)
 
 void CleanUpUnownedTrackedObjects(void)	// should be used for clean-up only
 {
-	if (Networking.connectionStatus == CONNECT_STATE_CONNECTED)
+	if (Networking.connectMode != OFFLINE)
 	{
 		return;
 	}
@@ -381,7 +393,7 @@ void setTrackedObjectPreviousPositions(void)
 
 void removeClient(int index, const char reason[])
 {
-	if (!inRange(index, 0, MAX_CLIENTS - 1) || Networking.connectMode == OFFLINE)
+	if (!inRange(index, 0, MAX_CLIENTS - 1))
 	{
 		return;
 	}
@@ -504,7 +516,7 @@ void setUsername(const char newUsername[], int clientID)
 
 	setUsernameLocally(clientID, newUsername);
 
-	if (Networking.connectMode == OFFLINE)
+	if (!IsOnline())
 	{
 		return;
 	}
@@ -585,14 +597,14 @@ bool KickClientID(int ClientID)
 
 bool WritePacketToSocket(NET_StreamSocket *socket, NetworkPacket *packet)
 {
-	outgoing += sizeof(NetworkPacket);
+	//outgoing += sizeof(NetworkPacket);
 	return NET_WriteToStreamSocket(socket, packet, sizeof(NetworkPacket));
 }
 
 bool WritePacketToClient(int client, NetworkPacket packet)
 {
 	// a copy is used in case the data needs to be re-used outside this function
-	outgoing += sizeof(NetworkPacket);
+	//outgoing += sizeof(NetworkPacket);
 	encryptPacket(&packet, Networking.Clients[client].key);
 	return NET_WriteToStreamSocket(Networking.Clients[client].socket, &packet, sizeof(NetworkPacket));
 }
@@ -670,7 +682,6 @@ void SendPacketToAllClients(NetworkPacket packet)
 		if (Clients[i].State == CLIENT_STATE_JOINED)
 		{
 			// pasted from WritePacketToClient to avoid packet copying 
-			outgoing += sizeof(NetworkPacket);
 			WritePacketToClient(i, packet);
 			count--;
 		}
@@ -687,7 +698,6 @@ void SendPacketToAllClientsExcept(NetworkPacket packet, int exception)
 	{
 		if (i != exception && Clients[i].State == CLIENT_STATE_JOINED)
 		{
-			outgoing += sizeof(NetworkPacket);
 			WritePacketToClient(i, packet);
 			count--;
 		}
@@ -934,26 +944,21 @@ void UpdateNetworking(World *GameWorld, float deltaTime)
 		return;
 	}
 
-	outgoing = 0;
+	//outgoing = 0;
 
-	if (Networking.connectionStatus == CONNECT_STATE_RESOLVING_ADDRESS)
+	if (Networking.connectMode == CLIENT_RESOLVING_ADDRESS || Networking.connectMode == SERVER_RESOLVING_ADDRESS)
 	{
 		attemptResolveAddress(deltaTime);
 	}
-	
-	if (Networking.connectionStatus == CONNECT_STATE_CREATING_SOCKET)
+	else if (Networking.connectMode == CLIENT_CREATING_SOCKET)
 	{
-		if (Networking.connectMode == SERVER)
-		{
-			attemptServerHost(GameWorld);
-		}
-		else if (Networking.connectMode == CLIENT)
-		{
-			attemptClientConnect(GameWorld, deltaTime);	
-		}
+		attemptClientConnect(GameWorld, deltaTime);	
 	}
-
-	if (Networking.connectionStatus == CONNECT_STATE_CONNECTED)
+	else if (Networking.connectMode == SERVER_CREATING_SOCKET)
+	{
+		attemptServerHost(GameWorld);
+	}
+	else
 	{
 		Networking.timeElapsed += deltaTime;
 
@@ -988,7 +993,15 @@ void attemptResolveAddress(float deltaTime)
 
 	if (status == NET_SUCCESS)
 	{
-		Networking.connectionStatus = CONNECT_STATE_CREATING_SOCKET;
+		if (Networking.connectMode == CLIENT_RESOLVING_ADDRESS)
+		{
+			Networking.connectMode = CLIENT_CREATING_SOCKET;
+		}
+		else
+		{
+			Networking.connectMode = SERVER_CREATING_SOCKET;
+		}
+
 		return;
 	}
 
@@ -1002,7 +1015,7 @@ void attemptResolveAddress(float deltaTime)
 		}
 		else
 		{
-			disconnect();
+			DisconnectFromServer();
 		}
 		
 		putConsoleError("Failed to find address after %f seconds", Networking.timeElapsed);
@@ -1025,7 +1038,7 @@ void attemptServerHost(World *GameWorld)
 		return;
 	}
 
-	Networking.connectionStatus = CONNECT_STATE_CONNECTED;
+	Networking.connectMode = SERVER;
 	Networking.timeElapsed = 0.0;
 	Networking.clientID = SERVER_CLIENT_ID;
 	putConsole("Server online!");
@@ -1061,7 +1074,7 @@ void attemptClientConnect(World *GameWorld, float deltaTime)
 
 	if (status == NET_SUCCESS)
 	{
-		Networking.connectionStatus = CONNECT_STATE_CONNECTED;
+		Networking.connectMode = CLIENT;
 		Networking.Clients[SERVER_CLIENT_SLOT].State = CLIENT_STATE_START;
 		mySlot->Timer = 0.0;
 		Networking.clientID = AWAITING_CLIENT_ID;
@@ -1080,7 +1093,7 @@ void attemptClientConnect(World *GameWorld, float deltaTime)
 
 	if (status == NET_FAILURE || mySlot->Timer > GetConVarAsFloat("net_connectiontimeout"))
 	{
-		disconnectWithMessage("Server not found!");
+		DisconnectWithMessage("Server not found!");
 	}
 	
 	return;
@@ -1264,7 +1277,7 @@ bool processSetupPacket(NetworkPacket *packet, World *GameWorld)
 	if (strcmp(setup->setupString, Networking.setUpString))
 	{
 		// setup is not what we expected, likely incompatible
-		disconnectWithMessage("Incompatible server");
+		DisconnectWithMessage("Incompatible server");
 
 		return false;
 	}
@@ -1272,7 +1285,7 @@ bool processSetupPacket(NetworkPacket *packet, World *GameWorld)
 	if (setup->trackedObjectCapacity != MAX_TRACKED_OBJECTS)
 	{
 		// value is not what we expected, likely incompatible
-		disconnectWithMessage("Incompatible server");
+		DisconnectWithMessage("Incompatible server");
 
 		return false;
 	}
@@ -1317,7 +1330,7 @@ bool processWelcomePacket(NetworkPacket *packet, World *GameWorld)
 
 	if (welcome->assignedClientID < 0 || welcome->assignedClientID >= MAX_CLIENTS)
 	{
-		disconnectWithMessage("Invalid ClientID from Server");
+		DisconnectWithMessage("Invalid ClientID from Server");
 		return false;
 	}
 
@@ -1742,7 +1755,7 @@ bool receiveServerData(World *GameWorld)
 			{
 				if (received.data.disconnect.clientID == Networking.clientID)
 				{
-					disconnectWithMessage(received.data.disconnect.reason);
+					DisconnectWithMessage(received.data.disconnect.reason);
 					return false;
 				}
 				else
@@ -1898,7 +1911,7 @@ bool receiveServerData(World *GameWorld)
 			} break;
 
 		default:
-			disconnectWithMessage("Invalid Packet from Server");
+			DisconnectWithMessage("Invalid Packet from Server");
 			return false;
 		}
 
@@ -1913,7 +1926,7 @@ bool receiveServerData(World *GameWorld)
 
 	if (bytes < 0)
 	{
-		disconnectWithMessage("Connection dropped");
+		DisconnectWithMessage("Connection dropped");
 
 		return false;
 	}
@@ -2298,7 +2311,7 @@ void processTrackedObjectAdded(NetworkPacket *packet, World *GameWorld)
 
 void RemoveTrackedObject(int deletedID)
 {
-	if (deletedID < 0 || deletedID >= MAX_TRACKED_OBJECTS || Networking.connectMode == OFFLINE)
+	if (deletedID < 0 || deletedID >= MAX_TRACKED_OBJECTS || !IsOnline())
 	{
 		return;
 	}
@@ -2335,11 +2348,6 @@ void RemoveTrackedObject(int deletedID)
 	}
 
 	ClearTrackedObject(deletedID);
-
-	if (Networking.connectionStatus != CONNECT_STATE_CONNECTED)
-	{
-		return;
-	}
 
 	NetworkPacket packet;
 	packet.type = PACKET_OBJECT_DELETED;

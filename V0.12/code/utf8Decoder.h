@@ -53,30 +53,27 @@ SOFTWARE.
 
 static int  the_index = 0;
 static int  the_length = 0;
-static int  the_byte = 0;
-static char* the_input;
+static char* the_input = NULL;
 
 
-static int get();
+char get();
 
-static int cont();
-
-int utf8_decode_at_byte();
+char cont();
 
 int utf8_decode_next(char *input, int index, int length);
 
-int utf8_setIndex();
+int utf8_getIndex();
 
 
 
-static int get() 
+char get() 
 {
     if (the_index >= the_length) 
     {
         return 0;
     }
 
-    int c = the_input[the_index] & 0xFF;
+    char c = the_input[the_index] & 0xFF;
     the_index += 1;
     return c;
 }
@@ -86,21 +83,12 @@ static int get()
     Get the 6-bit payload of the next continuation byte.
     Return UTF8_ERROR if it is not a contination byte.
 */
-static int cont() 
+char cont() 
 {
-    int c = get();
+    char c = get();
     return ((c & 0xC0) == 0x80)
         ? (c & 0x3F)
         : UTF8_ERROR;
-}
-
-
-/*
-    Get the current byte offset. This is generally used in error reporting.
-*/
-int utf8_decode_at_byte() 
-{
-    return the_byte;
 }
 
 
@@ -126,7 +114,6 @@ int utf8_decode_next(char *input, int index, int length)
         return the_index == the_length ? 0 : UTF8_ERROR;
     }
 
-    the_byte = the_index;
     c = get();
 /*
     Zero continuation (0 to 127)
@@ -185,7 +172,7 @@ int utf8_decode_next(char *input, int index, int length)
 }
 
 
-int utf8_setIndex()
+int utf8_getIndex()
 {
     return the_index;
 }

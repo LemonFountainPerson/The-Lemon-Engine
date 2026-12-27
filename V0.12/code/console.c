@@ -909,19 +909,19 @@ FuncResult ConsoleCommand_Connect(LemonFile *input, World *GameWorld)
 
 	if (strcmp(address, "test") == 0)
 	{
-		connect("127.0.0.1", 2000);
+		ConnectToServer("127.0.0.1", 2000);
 
 		return LEMON_SUCCESS;
 	}
 
-	connect(address, portNumber);
+	ConnectToServer(address, portNumber);
 
 	return LEMON_SUCCESS;
 }
 
 FuncResult ConsoleCommand_Disconnect(LemonFile *input, World *GameWorld)
 {
-	disconnect();
+	DisconnectFromServer();
 
 	return LEMON_SUCCESS;
 }

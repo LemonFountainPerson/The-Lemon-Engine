@@ -918,12 +918,12 @@ SoundInstance* createNewSoundInstance(ChannelName Channel)
 }
 
 
-int InitialiseAudio(void)
+bool InitialiseAudio(void)
 {
 	if (!MIX_Init())
 	{
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", "Failed to initialise audio system! \nEnsure SDL3_mixer.dll is in directory with executable.", NULL);
-		return LEMON_ERROR;
+		return false;
 	}
 
 	audioMixer = MIX_CreateMixerDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, NULL);
@@ -931,7 +931,7 @@ int InitialiseAudio(void)
 	if (audioMixer == NULL)
 	{
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", "Failed to initialise the audio device! \nEnsure all audio drivers are compatible/up to date.", NULL);
-		return LEMON_ERROR;
+		return false;
 	}
 
 	EngineSettings.MaxSoundsPerChannel = MAX_SOUNDS_PER_CHANNEL;
@@ -971,10 +971,10 @@ int InitialiseAudio(void)
 	    closeAllThreads = false;
 	}
 
-	return LEMON_SUCCESS;
+	return true;
 }
 
-int cleanUpAudioData(void)
+void CleanUpAudioData(void)
 {
 	if (ASYNC_AUDIO_LOADER)
 	{
@@ -1013,7 +1013,7 @@ int cleanUpAudioData(void)
    	MIX_DestroyMixer(audioMixer);
     MIX_Quit();
 
-	return LEMON_SUCCESS;
+	return;
 }
 
 

@@ -69,7 +69,7 @@ int ResumeGame(World *GameWorld)
 	ShowHUD(&GameWorld->ObjectList);
 	RestoreInputLevel(1);
 
-	if (Networking.connectMode == OFFLINE)
+	if (!IsOnline())
 	{
 		SetTickNumber(prevTickVal);
 	}
@@ -125,7 +125,7 @@ int ExecuteGameEvent(GameEvent *inputEvent, World *GameWorld, RenderFrame *Scree
 		return EXECUTION_UNNECESSARY;
 	}
 
-	if (Networking.connectionStatus == CONNECT_STATE_CONNECTED && (Networking.clientID == SERVER_CLIENT_ID || inputEvent->clientID == Networking.clientID))	
+	if (IsOnline() && (Networking.clientID == SERVER_CLIENT_ID || inputEvent->clientID == Networking.clientID))	
 	{
 		// if we are not the server, don't send events you don't own
 		saveEventForNetworkTransmission(inputEvent, GameWorld);
@@ -929,7 +929,7 @@ int validateScreenDimensions(RenderFrame *ScreenData)
 }
 
 
-const static char EventNames[EVENT_COUNT][EVENT_NAME_MAX_LEN] = {
+const static char LemonEventNames[EVENT_COUNT][EVENT_NAME_MAX_LEN] = {
 	[NO_EVENT] = "No Event",
  	[EVENT_SWITCH_LEVEL] = "Switch Level",
  	[EVENT_SWITCH_LEVEL_SET_POS] = "Switch Level And Set Position",
@@ -963,7 +963,7 @@ const char* getEventName(GameEventID input)
 		return "Unmapped EventID";
 	}
 
-	return EventNames[input];
+	return LemonEventNames[input];
 }
 
 GameEventID getEventID(const char input[])
@@ -975,7 +975,7 @@ GameEventID getEventID(const char input[])
 	{
 		for (int i = 0; i < EVENT_COUNT; i++)
 		{
-			strcpy(compareEventNames[i], EventNames[i]);
+			strcpy(compareEventNames[i], LemonEventNames[i]);
 			StringToLower(compareEventNames[i], EVENT_NAME_MAX_LEN);
 			RemoveChar(compareEventNames[i], ' ', EVENT_NAME_MAX_LEN);
 		}

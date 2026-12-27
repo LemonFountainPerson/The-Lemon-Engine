@@ -1,14 +1,16 @@
-void InitialiseNetworkData(void);
+bool InitialiseNetwork(void);
+
+bool IsOnline(void);
 
 bool openServer(const char ip[], Uint16 portNumber, World *GameWorld);
 
 void closeServer(void);
 
-bool connect(const char ip[], Uint16 portNumber);
+bool ConnectToServer(const char ip[], Uint16 portNumber);
 
-void disconnect(void);
+void DisconnectFromServer(void);
 
-void disconnectWithMessage(const char message[]);
+void DisconnectWithMessage(const char message[]);
 
 void CleanUpNetworkData(void);
 

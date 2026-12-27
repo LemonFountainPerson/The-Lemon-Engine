@@ -1712,18 +1712,13 @@ typedef struct TrackedObject
 typedef enum ConnectionType
 {
 	OFFLINE,
+	CLIENT_RESOLVING_ADDRESS,
+	CLIENT_CREATING_SOCKET,
+	SERVER_RESOLVING_ADDRESS,
+	SERVER_CREATING_SOCKET,
 	SERVER,
 	CLIENT
 } ConnectionType;
-
-typedef enum ConnectionState
-{
-	CONNECT_STATE_DISCONNECTED,
-	CONNECT_STATE_RESOLVING_ADDRESS,
-	CONNECT_STATE_CREATING_SOCKET,
-	CONNECT_STATE_CONNECTED,
-	CONNECT_STATE_ERROR
-} ConnectionState;
 
 
 typedef enum ClientID
@@ -1775,7 +1770,6 @@ typedef struct LargePacketBuffer
 typedef struct NetworkData
 {
 	ConnectionType connectMode;
-	ConnectionState connectionStatus;
 	Uint64 NetworkTick;
 
 	MessageLog Chat;

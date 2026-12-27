@@ -23,7 +23,7 @@
 #include "InputManager.h"
 #include "debug.h"
 #include "gameObjects.h"
-#include "ObjectManager.h"
+#include "objectManager.h"
 #include "drawScreen.h"
 #include "animations.h"
 #include "spriteLoader.h"

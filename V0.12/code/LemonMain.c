@@ -22,7 +22,7 @@ DebugConfig DebugSettings = {0};
 
 
 // Lemon Engine main
-int RunLemonEngine(void)
+FuncResult RunLemonEngine(void)
 {
 	if (StartUpLemonEngine() != LEMON_SUCCESS)
 	{
@@ -79,13 +79,15 @@ int RunLemonEngine(void)
 		IterateAudio(GameWorld->MainCamera);
     }
 
-	CloseGame(GameWorld, &ScreenData);
+	DestroyWorld(GameWorld);
+
+	CloseGame(&ScreenData);
 
 
 	return LEMON_SUCCESS;
 }
 
-int StartUpLemonEngine(void)
+FuncResult StartUpLemonEngine(void)
 {
 	InitialiseConsole();
 	putConsole("\nStarting up...\n");
@@ -98,6 +100,9 @@ int StartUpLemonEngine(void)
 			"Missing Lemon resource data! \nPlease check that the LemonData folder is available and in the same directory as the executable.", ScreenData.Window);
 		return result;
 	}
+
+	putConsole("Resource check OK!\n");
+
 
 	// SDL initialisation
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD))
@@ -113,79 +118,74 @@ int StartUpLemonEngine(void)
 		return LEMON_ERROR;
 	}
 
-	if (LEMON_NETWORKING_ENABLED && !NET_Init())
+	if (!InitialiseAudio())
 	{
 		SDL_Quit();
 		TTF_Quit();
-		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", "Failed to initialise Networking! \nEnsure SDL3_net.dll is in directory with executable.", NULL);
+
 		return LEMON_ERROR;
 	}
-	
+
+	if (LEMON_NETWORKING_ENABLED && !InitialiseNetwork())
+	{
+		SDL_Quit();
+		TTF_Quit();
+		CleanUpAudioData();
+
+		return LEMON_ERROR;
+	}
+
+	putConsole("SDL subsystems start OK!\n");
+
 	if (InitialiseScreen(&ScreenData, H_RESOLUTION, V_RESOLUTION, false) != LEMON_SUCCESS)
 	{
 		SDL_Quit();
 		TTF_Quit();
+		CleanUpAudioData();
 
 		if (LEMON_NETWORKING_ENABLED)
 		{
-			NET_Quit();
+			CleanUpNetworkData();
 		}
+
 	 	SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", "Failed to initialise Window!", NULL);
 		return LEMON_ERROR;
 	}
 
-	if (InitialiseAudio() != LEMON_SUCCESS)
-	{
-		SDL_Quit();
-		TTF_Quit();
-
-		if (LEMON_NETWORKING_ENABLED)
-		{
-			NET_Quit();
-		}
-		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", "Failed to initialise Audio systems!", NULL);
-		return LEMON_ERROR;
-	}
-
-	putConsole("SDL3 initialised!");
+	putConsole("Renderer creation OK!\n");
 
 
 	// initialise global data
-    InitialiseNetworkData();
 	InitialiseEngineSettings();
 	InitialiseRenderSettings();
 	InitialiseTextSettings();
 	InitialiseDebugSettings();
 
     ClearInput();
-
     srand(time(NULL));
+	
+    SetWindowIcon("MissingIcon");							// Initial window icon
 
     EngineTime.EngineStartTime = SDL_GetTicks();
     SetTickNumber(0);
-	
-    SetWindowIcon("MissingIcon");							// Initial window icon
 
 	putConsole("Engine initialised!");
 
 	return LEMON_SUCCESS;
 }
 
-int CloseGame(World *GameWorld, RenderFrame *ScreenData)
+FuncResult CloseGame(RenderFrame *ScreenData)
 {
 	// Clear game data and cleanup
 	DeleteCustomBindings(&DebugSettings.bindings);
 
-	DestroyWorld(GameWorld);
+	CleanUpAudioData();
 
-	cleanUpAudioData();
-
-	cleanUpSDLRenderer(ScreenData);
+	CleanUpSDLRenderer(ScreenData);
 
 	if (LEMON_NETWORKING_ENABLED)
 	{
 		CleanUpNetworkData();
-		NET_Quit();
 	}
  	
 	TTF_Quit();
@@ -217,7 +217,7 @@ FuncResult CheckResourceData(void)
 	return LEMON_SUCCESS;
 }
 
-int InitialiseScreen(RenderFrame *ScreenData, int width, int height, bool Fullscreen)
+FuncResult InitialiseScreen(RenderFrame *ScreenData, int width, int height, bool Fullscreen)
 {
 	if (ScreenData == NULL)
 	{
@@ -253,7 +253,7 @@ int InitialiseScreen(RenderFrame *ScreenData, int width, int height, bool Fullsc
 
 	if (ScreenData->Renderer == NULL)
 	{
-		cleanUpSDLRenderer(ScreenData);
+		CleanUpSDLRenderer(ScreenData);
 		ScreenData->Window = NULL;
 
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", "Lemon failed to create renderer!", NULL);
@@ -271,6 +271,72 @@ int InitialiseScreen(RenderFrame *ScreenData, int width, int height, bool Fullsc
 
 	return LEMON_SUCCESS;
 }
+
+
+FuncResult CleanUpSDLRenderer(RenderFrame *ScreenData)
+{
+	deleteSprite(EngineSettings.DefaultTexture);
+	cleanUpTextData(ScreenData);
+
+	SDL_DestroyRenderer(ScreenData->Renderer);
+    SDL_DestroyWindow(ScreenData->Window);
+    ScreenData->Renderer = NULL;
+    ScreenData->Window = NULL;
+
+	return LEMON_SUCCESS;
+}
+
+bool SetWindowIcon(const char fileName[])
+{
+	if (fileName == NULL)
+	{
+		return false;
+	}
+
+	char path[PATH_MAX_LEN]; 
+	snprintf(path, PATH_MAX_LEN, "%s%s.bmp", SPRITE_ROOT, fileName);
+
+	SDL_Surface *icon = SDL_LoadBMP(path);
+
+	if (icon == NULL)
+	{
+		putConsoleError("Error loading window icon: %s", SDL_GetError());
+		return false;
+	}
+	
+	bool result =  SDL_SetWindowIcon(ScreenData.Window, icon);
+	SDL_DestroySurface(icon);
+
+	return result;
+}
+
+
+bool SetWindowTitle(const char newTitle[])
+{
+	if (newTitle == NULL || strlen(newTitle) >= MAX_LEN)
+	{
+		return false;
+	}
+
+	return SDL_SetWindowTitle(ScreenData.Window, newTitle);
+}
+
+FuncResult setVsync(bool enabled)
+{
+	if (enabled)
+	{
+		SDL_SetRenderVSync(ScreenData.Renderer, 1);
+	}
+	else
+	{
+		SDL_SetRenderVSync(ScreenData.Renderer, 0);
+	}
+
+	RenderSettings.vSync = enabled;
+
+	return LEMON_SUCCESS;
+}
+
 
 World* InitialiseWorld(void)
 {
@@ -340,9 +406,35 @@ void DestroyWorld(World *GameWorld)	// honestly picked this name because its fun
 	return;
 }
 
+FuncResult InitialiseBackGround(BackgroundData *input)
+{
+	if (input == NULL)
+	{
+		return MISSING_DATA;
+	}
+
+	input->bgParallax = 0.1;
+	input->BackgroundSpriteBuffer = NULL;
+	input->BackgroundRenderMode = DEFAULT_TO_SPRITE;
+	InitialiseSpriteSetList(&input->bgSpriteSets);
+
+	input->tileBG.tiles = NULL;
+	input->tileBG.GridWidth = 0;
+	input->tileBG.GridHeight = 0;
+	input->tileBG.tileWidth = X_TILESCALE;
+	input->tileBG.tileHeight = Y_TILESCALE;
+	input->tileBG.xPos = 0.0;
+	input->tileBG.yPos = 0.0;
+
+	loadSpriteSetFromFile("BackGrounds", &input->bgSpriteSets, BACKGROUND_SETID);
+	
+	
+	return LEMON_SUCCESS;
+}
+
 
 // Updates 60 times per second (by default)
-int GameTick(World *GameWorld)
+FuncResult GameTick(World *GameWorld)
 {
 	if (GameWorld == NULL)
 	{
@@ -375,7 +467,7 @@ int GameTick(World *GameWorld)
 
 
 // Updates every frame
-int GameFrame(World *GameWorld)
+FuncResult GameFrame(World *GameWorld)
 {
 	if (GameWorld == NULL)
 	{
@@ -433,7 +525,7 @@ void RenderEngine(Camera renderCamera, World *GameWorld, SDL_Renderer *Screen)
 }
 
 
-int Render(World *GameWorld, RenderFrame *ScreenData)
+FuncResult Render(World *GameWorld, RenderFrame *ScreenData)
 {
 	if (GameWorld == NULL || ScreenData == NULL || ScreenData->Renderer == NULL)
 	{
@@ -628,7 +720,7 @@ float DeltaTime(void)
 	return EngineTime.deltaTime;
 }
 
-int FPSCounter(World *GameWorld)
+void FPSCounter(World *GameWorld)
 {
 	static Text *textRef = NULL;
 
@@ -661,139 +753,9 @@ int FPSCounter(World *GameWorld)
  		textRef = NULL;
     }
 
-	return LEMON_SUCCESS;
+	return;
 }
 
-
-int InitialiseBackGround(BackgroundData *input)
-{
-	if (input == NULL)
-	{
-		return MISSING_DATA;
-	}
-
-	input->bgParallax = 0.1;
-	input->BackgroundSpriteBuffer = NULL;
-	input->BackgroundRenderMode = DEFAULT_TO_SPRITE;
-	InitialiseSpriteSetList(&input->bgSpriteSets);
-
-	input->tileBG.tiles = NULL;
-	input->tileBG.GridWidth = 0;
-	input->tileBG.GridHeight = 0;
-	input->tileBG.tileWidth = X_TILESCALE;
-	input->tileBG.tileHeight = Y_TILESCALE;
-	input->tileBG.xPos = 0.0;
-	input->tileBG.yPos = 0.0;
-
-	loadSpriteSetFromFile("BackGrounds", &input->bgSpriteSets, BACKGROUND_SETID);
-	
-	
-	return LEMON_SUCCESS;
-}
-
-int cleanUpSDLRenderer(RenderFrame *ScreenData)
-{
-	deleteSprite(EngineSettings.DefaultTexture);
-	cleanUpTextData(ScreenData);
-
-	SDL_DestroyRenderer(ScreenData->Renderer);
-    SDL_DestroyWindow(ScreenData->Window);
-    ScreenData->Renderer = NULL;
-    ScreenData->Window = NULL;
-
-	return LEMON_SUCCESS;
-}
-
-
-bool SetWindowIcon(const char fileName[])
-{
-	if (fileName == NULL)
-	{
-		return false;
-	}
-
-	char path[PATH_MAX_LEN]; 
-	snprintf(path, PATH_MAX_LEN, "%s%s.bmp", SPRITE_ROOT, fileName);
-
-	SDL_Surface *icon = SDL_LoadBMP(path);
-
-	if (icon == NULL)
-	{
-		putConsoleError("Error loading window icon: %s", SDL_GetError());
-		return false;
-	}
-	
-	bool result =  SDL_SetWindowIcon(ScreenData.Window, icon);
-	SDL_DestroySurface(icon);
-
-	return result;
-}
-
-
-bool SetWindowTitle(const char newTitle[])
-{
-	if (newTitle == NULL || strlen(newTitle) >= MAX_LEN)
-	{
-		return false;
-	}
-
-	return SDL_SetWindowTitle(ScreenData.Window, newTitle);
-}
-
-int setVsync(bool enabled)
-{
-	if (enabled)
-	{
-		SDL_SetRenderVSync(ScreenData.Renderer, 1);
-	}
-	else
-	{
-		SDL_SetRenderVSync(ScreenData.Renderer, 0);
-	}
-
-	RenderSettings.vSync = enabled;
-
-	return LEMON_SUCCESS;
-}
-
-int setTickRate(int desiredTickRate)
-{
-	if (desiredTickRate > 1000 || desiredTickRate < 1)
-	{
-		return INVALID_DATA;
-	}
-
-	EngineSettings.GameTicksPerSecond = desiredTickRate;
-
-	EngineSettings.TickDelta = (Uint64)(NS_PER_SECOND/(double)EngineSettings.GameTicksPerSecond);
-
-	if (EngineSettings.GameTicksPerSecond == RenderSettings.RendersPerSecond)
-	{
-        RenderSettings.RenderDelta = EngineSettings.TickDelta;
-	}
-
-	return LEMON_SUCCESS;
-}
-
-
-int setRenderRefreshRate(int desiredRenderRate)
-{
-	if (desiredRenderRate > 1000000 || desiredRenderRate < 1)
-	{
-		return INVALID_DATA;
-	}
-
-	RenderSettings.RendersPerSecond = desiredRenderRate;
-
-	RenderSettings.RenderDelta = (Uint64)(NS_PER_SECOND/(double)RenderSettings.RendersPerSecond);
-
-	if (EngineSettings.GameTicksPerSecond == RenderSettings.RendersPerSecond)
-	{
-        EngineSettings.TickDelta = RenderSettings.RenderDelta;
-	}
-
-	return LEMON_SUCCESS;
-}
 
 void putConsole(const char input[], ...)
 {
@@ -1150,7 +1112,7 @@ void AddMessageToChat(const char msg[], int ID, Uint64 tickSent)
 }
 
 
-int ResetCamera(Camera *inputCam)
+FuncResult ResetCamera(Camera *inputCam)
 {
 	if (inputCam == NULL)
 	{
@@ -1175,7 +1137,7 @@ int ResetCamera(Camera *inputCam)
 	return LEMON_SUCCESS;
 }
 
-int SetCameraToHUD(Camera *inputCam)
+FuncResult SetCameraToHUD(Camera *inputCam)
 {
 	if (inputCam == NULL)
 	{
@@ -1197,7 +1159,7 @@ int SetCameraToHUD(Camera *inputCam)
 	return LEMON_SUCCESS;
 }
 
-int setCameraPos(Camera *input, float xPos, float yPos)
+FuncResult setCameraPos(Camera *input, float xPos, float yPos)
 {
 	if (input == NULL) { return MISSING_DATA; }
 
@@ -1208,6 +1170,45 @@ int setCameraPos(Camera *input, float xPos, float yPos)
 	{
 		input->CameraX = xPos;
 		input->CameraY = yPos;
+	}
+
+	return LEMON_SUCCESS;
+}
+
+
+FuncResult setTickRate(int desiredTickRate)
+{
+	if (desiredTickRate > 1000 || desiredTickRate < 1)
+	{
+		return INVALID_DATA;
+	}
+
+	EngineSettings.GameTicksPerSecond = desiredTickRate;
+
+	EngineSettings.TickDelta = (Uint64)(NS_PER_SECOND/(double)EngineSettings.GameTicksPerSecond);
+
+	if (EngineSettings.GameTicksPerSecond == RenderSettings.RendersPerSecond)
+	{
+        RenderSettings.RenderDelta = EngineSettings.TickDelta;
+	}
+
+	return LEMON_SUCCESS;
+}
+
+FuncResult setRenderRefreshRate(int desiredRenderRate)
+{
+	if (desiredRenderRate > 1000000 || desiredRenderRate < 1)
+	{
+		return INVALID_DATA;
+	}
+
+	RenderSettings.RendersPerSecond = desiredRenderRate;
+
+	RenderSettings.RenderDelta = (Uint64)(NS_PER_SECOND/(double)RenderSettings.RendersPerSecond);
+
+	if (EngineSettings.GameTicksPerSecond == RenderSettings.RendersPerSecond)
+	{
+        EngineSettings.TickDelta = RenderSettings.RenderDelta;
 	}
 
 	return LEMON_SUCCESS;
@@ -1313,7 +1314,7 @@ void InitialiseDebugSettings(void)
 }
 
 
-int SetGravity(World *GameWorld, float force, float directionDegrees)
+FuncResult SetGravity(World *GameWorld, float force, float directionDegrees)
 {
 	if (GameWorld == NULL)
 	{
