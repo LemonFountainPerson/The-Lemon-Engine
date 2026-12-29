@@ -989,7 +989,6 @@ int InitialiseComponents(ObjectManager *ObjectList)
 	}
 
 	initComponentType(ObjectHealth);
-	initComponentType(ParryAbility);
 	initComponentType(HurtBox);
 	initComponentType(TileMap);
 	initComponentType(Timer);
@@ -1014,7 +1013,6 @@ int removeComponents(Object *input, ObjectManager *ObjectList)
 
 	// remove components here
 	removeComponent(input, ObjectList, &comps->ObjectHealth);
-	removeComponent(input, ObjectList, &comps->ParryAbility);
 	removeComponent(input, ObjectList, &comps->HurtBox);
 	removeComponent(input, ObjectList, &comps->TileMap);
 	removeComponent(input, ObjectList, &comps->Timer);
@@ -1592,14 +1590,6 @@ bool InflictDamage(int damage, Object *target, World *GameWorld)
 		return false;
 	}
 
-	if (ifParryingThenHitParry(target, GameWorld))
-	{
-		Event_Freeze(0.25, GameWorld);
-		
-		// apply boost
-		return true;
-	}
-
 	targetHp->health -= damage;
 	if (targetHp->health < 1)
 	{
@@ -1636,90 +1626,6 @@ int GetCurrentHealth(Object *input, World *GameWorld)
 	}
 
 	return health->health;
-}
-
-
-
-ParryAbility* addParryAbility(Object *input, int cooldown, int parryLength, World *GameWorld)
-{
-	ParryAbility *newParry = addComponentType(input, ParryAbility);
-
-	if (newParry == NULL)
-	{
-		return NULL;
-	}
-
-	newParry->cooldown = cooldown;
-	newParry->parryEndTick = 0;
-	newParry->parryLength = parryLength;
-	newParry->damageBoost = 1.5;
-	newParry->boostDuration = 60;
-	newParry->boostEndTick = 0;
-
-	return newParry;
-}
-
-bool isParrying(Object *input, World *GameWorld)
-{
-	ParryAbility *parry = getComponentType(input, ParryAbility);
-
-	if (parry == NULL)
-	{
-		return false;
-	}
-
-	return TickNumber() < parry->parryEndTick;
-}
-
-bool ifParryingThenHitParry(Object *input, World *GameWorld)
-{
-	ParryAbility *parry = getComponentType(input, ParryAbility);
-
-	if (parry == NULL)
-	{
-		return false;
-	}
-
-	bool parrying = TickNumber() < parry->parryEndTick;
-
-	if (parrying)
-	{
-		parry->parryEndTick = TickNumber();
-		parry->boostEndTick = TickNumber() + parry->boostDuration;
-	}
-
-	return parrying;
-}
-
-bool hitParry(Object *input, World *GameWorld)
-{
-	ParryAbility *parry = getComponentType(input, ParryAbility);
-
-	if (parry == NULL)
-	{
-		return false;
-	}
-
-	return TickNumber() < parry->boostEndTick;
-}
-
-bool activateParry(Object *input, World *GameWorld)
-{
-	ParryAbility *parry = getComponentType(input, ParryAbility);
-
-	if (parry == NULL)
-	{
-		return false;
-	}
-
-	if (TickNumber() < parry->parryEndTick + parry->cooldown)
-	{
-		return false;
-	}
-
-	parry->parryEndTick = TickNumber() + parry->parryLength;
-
-	return true;
 }
 
 

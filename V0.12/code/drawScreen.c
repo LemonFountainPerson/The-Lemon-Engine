@@ -753,10 +753,11 @@ void RenderTextElements(Camera renderCamera, World *GameWorld, SDL_Renderer *Scr
     // render console
 	if (DebugSettings.consoleOpen)
 	{
-		Camera hudCamera;
-		SetCameraToHUD(&hudCamera);
+		SDL_SetRenderLogicalPresentation(Screen, ScreenData.HUDWidth, ScreenData.HUDHeight, SDL_LOGICAL_PRESENTATION_STRETCH);
+		renderConsole(GameWorld, Screen);
 		SDL_SetRenderLogicalPresentation(Screen, ScreenData.screenWidth, ScreenData.screenHeight, SDL_LOGICAL_PRESENTATION_STRETCH);
-		renderConsole(GameWorld, Screen);	
+		Camera hudCamera;
+		SetCameraToHUD(&hudCamera);	
 		RenderText(&DebugSettings.ConsoleText[0], NULL, hudCamera, Screen);
 		RenderText(&DebugSettings.ConsoleText[1], NULL, hudCamera, Screen);
 		SDL_SetRenderLogicalPresentation(Screen, renderCamera.width, renderCamera.height, SDL_LOGICAL_PRESENTATION_STRETCH);
@@ -802,27 +803,6 @@ void RenderText(Text *input, TextSystem *system, Camera inputCamera, SDL_Rendere
 
 		correctedX += xPos;
 		correctedY -= yPos;
-
-		// this code and comment is no longer relevant!
-		// bool objCamRelative = (getDisplayLayer(obj) != HUD);
-
-		// // when the object changes from HUD to another layer, there will be a frame where the text will disappear to hide incorrect placement 
-		// // WHY? because the RenderText function takes in a camera to render relative to for performance
-		// // the other way around can be patched before rendering here by just setting the camera copy given to HUD, but the other way around is impossible
-		// // ideally, this case should never trigger, as objects generally don't need to switch layers like this and its more unlikely that this object has text attached
-		// if (objCamRelative != input->CameraRelative)
-		// {
-		// 	input->CameraRelative = objCamRelative;
-
-		// 	if (objCamRelative)
-		// 	{
-		// 		return;
-		// 	}
-		// 	else
-		// 	{
-		// 		SetCameraToHUD(&inputCamera);
-		// 	}			
-		// }
 	}
 
 	correctedX -= inputCamera.CameraX;
@@ -844,18 +824,12 @@ void RenderText(Text *input, TextSystem *system, Camera inputCamera, SDL_Rendere
 	if (TextSettings.Typing && TextSettings.typingText == input)
 	{
 		SDL_FRect box;
-	   	box.w = 2.0;
-	   	if (system == NULL)
-	   	{
-	   		box.h = DebugSettings.DebugTextPointSize;
-	   	}
-	   	else
-	   	{
-	   		box.h = TextSettings.defaultTextPointSize;
-	   	}
+	   	box.w = 2.0 * ScreenData.TextXRatio;
+	   	box.h = input->usedFont->pointSize * ScreenData.TextYRatio;
 		
 		box.x = correctedX + TextSettings.cursorXPos;
-		box.y = correctedY + TextSettings.cursorYPos + 3.0;
+		box.y = correctedY + TextSettings.cursorYPos + (3.0 * ScreenData.TextYRatio);
+		
 		SDL_SetRenderDrawColor(Screen, 0xFF, 0xFF, 0xFF, 0xFF);
 		SDL_RenderFillRect(Screen, &box);                                                            
 	}

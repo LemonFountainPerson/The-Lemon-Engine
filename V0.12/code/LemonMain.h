@@ -25,6 +25,8 @@ EXPORT void DestroyWorld(World *GameWorld);
 EXPORT FuncResult InitialiseBackGround(BackgroundData *input);
 
 
+void EngineTiming(void);
+
 EXPORT FuncResult GameTick(World *GameWorld);
 
 EXPORT FuncResult GameFrame(World *GameWorld);

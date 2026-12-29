@@ -654,7 +654,7 @@ bool InitialiseDebugText(Text *input, const char inputPhrase[], float x, float y
     	return false;
     }
 
-    Font *DebugFont = getFont("DebugFont", &DebugSettings.DebugTexts);
+    Font *DebugFont = GetFont("DebugFont", &DebugSettings.DebugTexts);
 	if (DebugFont->font == NULL)
 	{
 		return false;

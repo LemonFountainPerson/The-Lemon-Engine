@@ -38,29 +38,19 @@ FuncResult RunLemonEngine(void)
 
 	StartGame(GameWorld);
 
-	Uint64 gameTick = 0;
-	Uint64 renderRefresh = 0;
-    Uint64 lastFrameTime = SDL_GetTicksNS();
-    Uint64 currentFrameTime = lastFrameTime;
+    EngineTime.lastFrameTime = SDL_GetTicksNS();
 
     while(GameWorld->GameState != CLOSE_GAME)
     {
 	    GetInput(GameWorld, ScreenData.Renderer);
 
 		// Timing
-		currentFrameTime = SDL_GetTicksNS();
-	    Uint64 delta = (currentFrameTime - lastFrameTime);
-	   	lastFrameTime = currentFrameTime;
-	   	EngineTime.deltaTime = (float)delta/NS_PER_SECOND;
-	    
-	    gameTick += delta;
-	    renderRefresh += delta;
-	    EngineTime.FrameTimer += delta;
+	    EngineTiming();
 
 	    // World updates
-	    while (gameTick >= EngineSettings.TickDelta)
+	    while (EngineTime.tickRefresh >= EngineSettings.TickDelta)
 	    {
-	    	gameTick -= EngineSettings.TickDelta;
+	    	EngineTime.tickRefresh -= EngineSettings.TickDelta;
 			GameTick(GameWorld);
 	    }
 
@@ -68,10 +58,9 @@ FuncResult RunLemonEngine(void)
 
 
 	    // Render screen
-	    if (renderRefresh >= RenderSettings.RenderDelta)
+	    if (EngineTime.renderRefresh >= RenderSettings.RenderDelta)
 	    {
-	    	RenderSettings.timeSlice = fClamp((float)gameTick/(float)EngineSettings.TickDelta, 0.0, 1.0);
-			renderRefresh = renderRefresh % RenderSettings.RenderDelta;
+	    	EngineTime.renderRefresh = EngineTime.renderRefresh % RenderSettings.RenderDelta;
 		   	Render(GameWorld, &ScreenData);
 		}
 
@@ -433,6 +422,21 @@ FuncResult InitialiseBackGround(BackgroundData *input)
 }
 
 
+
+void EngineTiming(void)
+{
+	Uint64 currentFrameTime = SDL_GetTicksNS();
+    Uint64 delta = (currentFrameTime - EngineTime.lastFrameTime);
+   	EngineTime.lastFrameTime = currentFrameTime;
+   	EngineTime.deltaTime = (float)delta/NS_PER_SECOND;
+    
+    EngineTime.tickRefresh += delta;
+    EngineTime.renderRefresh += delta;
+    EngineTime.FrameTimer += delta;
+
+	return;
+}
+
 // Updates 60 times per second (by default)
 FuncResult GameTick(World *GameWorld)
 {
@@ -531,6 +535,8 @@ FuncResult Render(World *GameWorld, RenderFrame *ScreenData)
 	{
 		return MISSING_DATA;
 	}
+
+	RenderSettings.timeSlice = fClamp((float)EngineTime.tickRefresh/(float)EngineSettings.TickDelta, 0.0, 1.0);
 
 	// main camera
 	SDL_SetRenderDrawColor(ScreenData->Renderer, 0, 0, 0, 0xFF);
@@ -1300,7 +1306,7 @@ void InitialiseDebugSettings(void)
 	DebugSettings.noclip = false;
 
     InitialiseTextSystem(&DebugSettings.DebugTexts);
-    Font *debugFont = loadFontWithSize(DEBUG_FONT, "DebugFont", DebugSettings.DebugTextPointSize, &DebugSettings.DebugTexts);
+    Font *debugFont = LoadFontWithSize(DEBUG_FONT, "DebugFont", DebugSettings.DebugTextPointSize, &DebugSettings.DebugTexts);
     if (debugFont == NULL)
     {
     	// error
@@ -1468,7 +1474,10 @@ void StringToUpper(char input[], int capacity)
 
 	while (input[i] != '\0' && i < capacity - 1)
 	{
-		input[i] = toupper(input[i]);
+		if (input[i] >= 'a' && input[i] <= 'z')
+		{
+			input[i] -= 32;
+		}
 		
 		i++;
 	}
@@ -1482,8 +1491,11 @@ void StringToLower(char input[], int capacity)
 
 	while (input[i] != '\0' && i < capacity - 1)
 	{
-		input[i] = tolower(input[i]);
-		
+		if (input[i] >= 'A' && input[i] <= 'Z')
+		{
+			input[i] += 32;
+		}
+
 		i++;
 	}
 

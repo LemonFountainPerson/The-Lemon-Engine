@@ -319,22 +319,20 @@ void UpdateConsole(SDL_Window *window, TypedInput *input, World *GameWorld)
 	return;
 }
 
-//to do: fix rendering at alternate screen sizes
+
 void renderConsole(World *GameWorld, SDL_Renderer *Screen)
 {
-	float xCorrection = (float)(ScreenData.screenWidth / 2);
-	float yCorrection = (float)(ScreenData.screenHeight / 2);
-	float xRatio = (float)ScreenData.HUDWidth/(float)ScreenData.screenWidth;
-	float yRatio = (float)ScreenData.HUDHeight/(float)ScreenData.screenHeight;
+	float xCorrection = (float)(ScreenData.HUDWidth / 2);
+	float yCorrection = (float)(ScreenData.HUDHeight / 2);
 
 	// update position
 	Text *conInput = &DebugSettings.ConsoleText[0];
 	Text *conHist = &DebugSettings.ConsoleText[1];
-	conHist->xPos = (DebugSettings.consoleXPos + insideSpacing) * xRatio;
-    conHist->yPos = (DebugSettings.consoleYPos + consoleHeight - insideSpacing) * yRatio;
+	conHist->xPos = (DebugSettings.consoleXPos + insideSpacing);
+    conHist->yPos = (DebugSettings.consoleYPos + consoleHeight - insideSpacing);
 
-    conInput->xPos = (DebugSettings.consoleXPos + insideSpacing) * xRatio;
-    conInput->yPos = (DebugSettings.consoleYPos) * yRatio;
+    conInput->xPos = (DebugSettings.consoleXPos + insideSpacing);
+    conInput->yPos = (DebugSettings.consoleYPos);
 
 	SDL_FRect box = {0};
 

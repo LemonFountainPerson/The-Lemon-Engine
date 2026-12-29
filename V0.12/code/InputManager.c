@@ -753,12 +753,12 @@ float getMouseY()
 
 float getMouseXMotion()
 {
-	return InputManager.MouseInput.xPos - InputManager.MouseInput.prevXPos;
+	return (InputManager.MouseInput.xPos - InputManager.MouseInput.prevXPos) * ((float)ScreenData.HUDWidth / (float)ScreenData.screenWidth);
 }
 
 float getMouseYMotion()
 {
-	return InputManager.MouseInput.yPos - InputManager.MouseInput.prevYPos;
+	return (InputManager.MouseInput.yPos - InputManager.MouseInput.prevYPos) * ((float)ScreenData.HUDHeight / (float)ScreenData.screenHeight);
 }
 
 float getMouseWheelX(void)

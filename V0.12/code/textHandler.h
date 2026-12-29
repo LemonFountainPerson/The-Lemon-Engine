@@ -112,15 +112,15 @@ void SetAttachedTextsLayer(Object *input, World *GameWorld);
 
 
 
-void closeFont(Font *input, TextSystem *system);
+void CloseFont(Font *input, TextSystem *system);
 
-Font* loadFont(const char *desiredFont, const char *newName, TextSystem *system);
+Font* LoadFont(const char *desiredFont, const char *newName, TextSystem *system);
 
-Font* loadFontWithSize(const char *desiredFont, const char *newName, float pointSize, TextSystem *system);
+Font* LoadFontWithSize(const char *desiredFont, const char *newName, float pointSize, TextSystem *system);
 
-Font* getFont(const char *name, TextSystem *system);
+Font* GetFont(const char *name, TextSystem *system);
 
-void setFontSize(const char *name, int size, TextSystem *system);
+void SetFontSize(const char *name, float size, TextSystem *system);
 
 
 void cleanUpTextSystem(TextSystem *list);

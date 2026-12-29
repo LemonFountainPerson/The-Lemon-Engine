@@ -235,7 +235,7 @@ void SetCursorPos(void)
 
 	if (typingText == NULL)
 	{
-		Font *debugfont = getFont("DebugFont", &DebugSettings.DebugTexts);
+		Font *debugfont = GetFont("DebugFont", &DebugSettings.DebugTexts);
 		if (debugfont != NULL)
 		{
 			font = debugfont->font;
@@ -363,6 +363,17 @@ void adjustTextScale(int prevScreenWidth, int prevScreenHeight, RenderFrame *Scr
 	
 	Font *fontList = GameWorld->TextSystem.fonts;
 	float oldSize = 0;
+
+	for (int i = 0; i < MAX_LOADED_FONTS; i++)
+	{
+		if (fontList[i].font != NULL)
+		{
+			oldSize = TTF_GetFontSize(fontList[i].font);
+			TTF_SetFontSize(fontList[i].font, oldSize * differenceValueY);
+		}
+	}
+
+	fontList = DebugSettings.DebugTexts.fonts;
 
 	for (int i = 0; i < MAX_LOADED_FONTS; i++)
 	{
@@ -719,7 +730,7 @@ int ApplyTextPresets(TextBox *inputText, World *GameWorld)
 
 	if (!OBJECT_BASED_TEXT_BOXES)
 	{
-		loadFontWithSize(inputText->font, inputText->font, inputText->TextSize * ((float)ScreenData.screenHeight / (float)ScreenData.HUDHeight), &GameWorld->TextSystem);
+		LoadFontWithSize(inputText->font, inputText->font, inputText->TextSize * ((float)ScreenData.screenHeight / (float)ScreenData.HUDHeight), &GameWorld->TextSystem);
 	}
 
 	// Create portrait
@@ -1356,7 +1367,7 @@ Text* AddTextWithFont(const char textPhrase[], float xPos, float yPos, const cha
 
 	if (desiredFont == NULL || desiredFont[0] == '\0')
 	{
-		renderFont = loadFont(TextSettings.defaultFont, "DefaultFont", system);
+		renderFont = LoadFont(TextSettings.defaultFont, "DefaultFont", system);
 		if (renderFont != NULL)
 		{
 			renderFont->deleteWhenUnused = false;
@@ -1364,7 +1375,7 @@ Text* AddTextWithFont(const char textPhrase[], float xPos, float yPos, const cha
 	}
 	else
 	{
-		renderFont = loadFont(desiredFont, desiredFont, system);
+		renderFont = LoadFont(desiredFont, desiredFont, system);
 	}
 
 	if (renderFont == NULL)
@@ -1671,7 +1682,7 @@ int RemoveText(Text *input, TextSystem *system)
 		usedFont->textCount--;
 		if (usedFont->textCount <= 0 && usedFont->deleteWhenUnused)
 		{
-			closeFont(usedFont, system);
+			CloseFont(usedFont, system);
 		}
 
 		input->usedFont = NULL;
@@ -1765,7 +1776,7 @@ void RemoveAttachedTexts(Object *input, World *GameWorld)
 	return;
 }
 
-void closeFont(Font *input, TextSystem *system)
+void CloseFont(Font *input, TextSystem *system)
 {
 	if (input == NULL || input->textCount > 0)
 	{
@@ -1784,14 +1795,14 @@ void closeFont(Font *input, TextSystem *system)
 	return;
 }
 
-Font* loadFont(const char *desiredFont, const char *newName, TextSystem *system)
+Font* LoadFont(const char *desiredFont, const char *newName, TextSystem *system)
 {	
 	if (system == NULL)
 	{
 		return NULL;
 	}
 
-	Font *newFont = getFont(newName, system);
+	Font *newFont = GetFont(newName, system);
 	if (newFont != NULL)
 	{
 		return newFont;
@@ -1831,6 +1842,7 @@ Font* loadFont(const char *desiredFont, const char *newName, TextSystem *system)
 	}
 
 	strcpy(newFont->name, newName);
+	newFont->pointSize = TextSettings.defaultTextPointSize;
 	newFont->textCount = 0;
 	newFont->deleteWhenUnused = true;
 
@@ -1839,19 +1851,20 @@ Font* loadFont(const char *desiredFont, const char *newName, TextSystem *system)
 	return newFont;
 }
 
-Font* loadFontWithSize(const char *desiredFont, const char *newName, float pointSize, TextSystem *system)
+Font* LoadFontWithSize(const char *desiredFont, const char *newName, float pointSize, TextSystem *system)
 {
-	Font *loaded = loadFont(desiredFont, newName, system);
+	Font *loaded = LoadFont(desiredFont, newName, system);
 
 	if (loaded != NULL)
 	{
 		TTF_SetFontSize(loaded->font, pointSize);
+		loaded->pointSize = pointSize;
 	}
 
 	return loaded;
 }
 
-Font* getFont(const char *name, TextSystem *system)
+Font* GetFont(const char *name, TextSystem *system)
 {
 	if (system == NULL || name[0] == '\0')
 	{
@@ -1871,9 +1884,9 @@ Font* getFont(const char *name, TextSystem *system)
 	return NULL;
 }
 
-void setFontSize(const char *name, int size, TextSystem *system)
+void SetFontSize(const char *name, float size, TextSystem *system)
 {
-	Font *font = getFont(name, system);
+	Font *font = GetFont(name, system);
 	
 	if (font == NULL)
 	{
@@ -1881,6 +1894,7 @@ void setFontSize(const char *name, int size, TextSystem *system)
 	}
 
 	TTF_SetFontSize(font->font, size);
+	font->pointSize = size;
 
 	return;
 }

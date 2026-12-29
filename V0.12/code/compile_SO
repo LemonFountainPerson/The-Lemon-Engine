@@ -1,0 +1,2 @@
+#!/bin/bash
+sudo gcc -c -fPIC *.c `pkg-config --libs --cflags sdl3` -lSDL3 -lSDL3_net -lSDL3_image -lSDL3_ttf -lSDL3_mixer -O3 -m64 -lm --all-warnings; gcc -shared -o libLemonEngine.so *.o; rm *.o; sudo cp libLemonEngine.so /usr/lib64/; sudo ldconfig

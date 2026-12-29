@@ -92,27 +92,37 @@ bool openFile(const char path[], LemonFileType type, LemonFile *output)
 
 void closeFile(LemonFile *file)
 {
-    if (file->loaded != NULL && file->type != FAKE_FILE)
+    if (file->loaded != NULL)
     {
-    	free((char *)file->loaded);
+    	free(file->loaded);
     }
 
     file->loaded = NULL;
     file->size = 0;
+    file->index = 0;
 
     return;
 }
 
 bool convertTextToFile(LemonFile *file, const char text[])
 {
-	if (file == NULL || text == NULL)
+	if (file == NULL || file->loaded != NULL || text == NULL)
 	{
 		return false;
 	}
 
 	file->type = FAKE_FILE;
-	file->loaded = text;
+
 	file->size = strlen(text);
+
+	file->loaded = malloc(file->size * sizeof(char));
+	if (file->loaded == NULL)
+	{
+		return false;
+	}
+
+	memcpy(file->loaded, text, file->size);
+
 	file->index = 0;
 
 	return true;

@@ -499,7 +499,7 @@ typedef struct Rectangle3D
 typedef struct LemonFile
 {
 	LemonFileType type;
-	const char *loaded;		// usable data goes here, for example if file must be decrypted
+	char *loaded;		// usable data goes here, for example if file must be decrypted
 	int index;
 	int size;
 } LemonFile;
@@ -855,17 +855,6 @@ typedef struct ObjectHealth
 	Object *hitbox;
 } ObjectHealth;
 
-typedef struct ParryAbility
-{
-	float damageBoost;
-	int boostDuration;
-	Uint64 boostEndTick;
-
-	int parryLength;
-	int cooldown;
-	Uint64 parryEndTick;
-} ParryAbility;
-
 typedef struct HurtBox
 {
 	GroupType group;
@@ -997,7 +986,6 @@ typedef struct ObjectNetworking
 typedef union ComponentType
 {
 	ObjectHealth ObjectHealth;
-	ParryAbility ParryAbility;
 	HurtBox HurtBox;
 	TileMap TileMap;
 	Polygon Polygon;
@@ -1022,7 +1010,6 @@ typedef struct ComponentList
 typedef struct ComponentData
 {
 	ComponentList ObjectHealth;
-	ComponentList ParryAbility;
 	ComponentList HurtBox;
 	ComponentList TileMap;
 	ComponentList Polygon;
@@ -1145,6 +1132,9 @@ typedef struct Font
 {
 	TTF_Font *font;
 	char name[FONT_FILE_NAME_MAX];
+
+	float pointSize;
+	
 	int textCount;
 	bool deleteWhenUnused;
 } Font;
@@ -1159,15 +1149,13 @@ typedef struct Text
 {
 	float xPos;
 	float yPos;
-
 	bool CameraRelative;
 
 	TTF_Text *text;
 	Font *usedFont;
+	char name[TEXT_NAME_MAX_LEN];
 
 	ObjectReference attachedObject;
-
-	char name[TEXT_NAME_MAX_LEN];
 } Text;
 
 typedef struct TextList
@@ -2048,6 +2036,10 @@ typedef struct EngineClock
 {
 	Uint64 TickNumber;
 	Uint64 EngineStartTime;
+
+	Uint64 lastFrameTime;
+	Uint64 tickRefresh;
+	Uint64 renderRefresh;
 	float deltaTime;
 
 	int FramesElapsed;
