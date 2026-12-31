@@ -297,55 +297,57 @@ void DisplayDebugInfo(Camera renderCamera, World *GameWorld, SDL_Renderer *Scree
 
 
 		case DEBUG_TEXT_SINGLE_OBJECT:
-			if (MouseOverlappingBox(GameWorld->Player.PlayerPtr, GameWorld->MainCamera))
 			{
-				currentObject = GameWorld->Player.PlayerPtr;
-			}
-			else
-			{
-				while(currentObject != NULL && objCount > 0 && !MouseOverlappingBox(currentObject, GameWorld->MainCamera))
+				Object *PlayerObject = GetObject(GameWorld->Player.PlayerRef);
+				if (MouseOverlappingBox(PlayerObject, GameWorld->MainCamera))
 				{
-					currentObject = currentObject->prevObject;
-					objCount--;
+					currentObject = PlayerObject;
 				}
-			}
+				else
+				{
+					while(currentObject != NULL && objCount > 0 && !MouseOverlappingBox(currentObject, GameWorld->MainCamera))
+					{
+						currentObject = currentObject->prevObject;
+						objCount--;
+					}
+				}
 
-			if (currentObject == NULL)
-			{
-				break;
-			}
+				if (currentObject == NULL)
+				{
+					break;
+				}
 
-			if (getDisplayLayer(currentObject) == HUD)
-			{
-				Camera hudCam = {0};
-				SetCameraToHUD(&hudCam);
-    			SDL_SetRenderLogicalPresentation(Screen, hudCam.width, hudCam.height, SDL_LOGICAL_PRESENTATION_STRETCH);
+				if (getDisplayLayer(currentObject) == HUD)
+				{
+					Camera hudCam = {0};
+					SetCameraToHUD(&hudCam);
+	    			SDL_SetRenderLogicalPresentation(Screen, hudCam.width, hudCam.height, SDL_LOGICAL_PRESENTATION_STRETCH);
 
-				renderHitbox(hudCam, getBox(currentObject), Screen);
-			}
-			else
-			{
-    			SDL_SetRenderLogicalPresentation(Screen, renderCamera.width, renderCamera.height, SDL_LOGICAL_PRESENTATION_STRETCH);
+					renderHitbox(hudCam, getBox(currentObject), Screen);
+				}
+				else
+				{
+	    			SDL_SetRenderLogicalPresentation(Screen, renderCamera.width, renderCamera.height, SDL_LOGICAL_PRESENTATION_STRETCH);
 
-				renderHitbox(renderCamera, getBox(currentObject), ScreenData.Renderer);
-			}
+					renderHitbox(renderCamera, getBox(currentObject), ScreenData.Renderer);
+				}
 
-    		SDL_SetRenderLogicalPresentation(Screen, ScreenData.screenWidth, ScreenData.screenHeight, SDL_LOGICAL_PRESENTATION_STRETCH);
-			
-			DisplayObjectDebugInfo(currentObject, objCount, true, renderCamera, GameWorld);
+	    		SDL_SetRenderLogicalPresentation(Screen, ScreenData.screenWidth, ScreenData.screenHeight, SDL_LOGICAL_PRESENTATION_STRETCH);
+				
+				DisplayObjectDebugInfo(currentObject, objCount, true, renderCamera, GameWorld);
 
-			if (ButtonPressed(MOUSE_LEFT))
-			{
-				AcknowledgeButton(MOUSE_LEFT);
-				toggleHidden(currentObject);
-			}
+				if (ButtonPressed(MOUSE_LEFT))
+				{
+					AcknowledgeButton(MOUSE_LEFT);
+					toggleHidden(currentObject);
+				}
 
-			if (ButtonPressed(LMN_DELETE))
-			{
-				AcknowledgeButton(LMN_DELETE);
-				MarkObjectForDeletion(currentObject);
-			}
-			break;
+				if (ButtonPressed(LMN_DELETE))
+				{
+					AcknowledgeButton(LMN_DELETE);
+					MarkObjectForDeletion(currentObject);
+				}
+			} break;
 
 		default:
 			break;

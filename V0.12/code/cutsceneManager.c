@@ -13,9 +13,10 @@ void prepareCutsceneEnvironment(World *GameWorld)
 	GameWorld->GameState = CUTSCENE;
 
 	// by default, player is disabled during cutscenes
-	if (GameWorld->Player.PlayerPtr != NULL)
+	Object *PlayerObject = GetObject(GameWorld->Player.PlayerRef);
+	if (PlayerObject != NULL)
 	{
-		GameWorld->Player.PlayerPtr->reserved &= ~RFLAG_CUTSCENE_IMMUNITY;
+		PlayerObject->reserved &= ~RFLAG_CUTSCENE_IMMUNITY;
 	}
 
 	return;
@@ -304,18 +305,22 @@ FuncResult RunSceneAction(World *GameWorld)
 		} break;
 
 	case SCENE_DISABLE_PLAYER:
-		if (GameWorld->Player.PlayerPtr != NULL)
 		{
-			GameWorld->Player.PlayerPtr->reserved &= ~RFLAG_CUTSCENE_IMMUNITY;
-		}
-		break;
+			Object *PlayerObject = GetObject(GameWorld->Player.PlayerRef);
+			if (PlayerObject != NULL)
+			{
+				PlayerObject->reserved &= ~RFLAG_CUTSCENE_IMMUNITY;
+			}
+		} break;
 
 	case SCENE_ENABLE_PLAYER:
-		if (GameWorld->Player.PlayerPtr != NULL)
 		{
-			GameWorld->Player.PlayerPtr->reserved |= RFLAG_CUTSCENE_IMMUNITY;
-		}
-		break;
+			Object *PlayerObject = GetObject(GameWorld->Player.PlayerRef);
+			if (PlayerObject != NULL)
+			{
+				PlayerObject->reserved |= RFLAG_CUTSCENE_IMMUNITY;
+			}
+		} break;
 
 	case SCENE_CHANGE_FLAG_BY:
 		{
@@ -1216,7 +1221,7 @@ int EndCutscene(World *GameWorld)
 	}
 
 	// release player if exists
-	Object *PlayerObject = GameWorld->Player.PlayerPtr;
+	Object *PlayerObject = GetObject(GameWorld->Player.PlayerRef);
 
 	if (PlayerObject != NULL)
 	{

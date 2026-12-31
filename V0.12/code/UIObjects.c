@@ -350,7 +350,7 @@ int UpdateCursor(Object *Cursor, World *GameWorld)
 		return ACTION_DISABLED;
 	}
 
-	Object *PlayerObject = GameWorld->Player.PlayerPtr;
+	Object *PlayerObject = GetObject(GameWorld->Player.PlayerRef);
 	if (ButtonHeld(MOUSE_LEFT))
 	{
 		setScaleSize(Cursor, 0.75);

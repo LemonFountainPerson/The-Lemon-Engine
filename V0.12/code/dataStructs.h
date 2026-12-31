@@ -1,8 +1,6 @@
 #ifndef DATA_DEFINED
 #define DATA_DEFINED
 
-typedef Uint8 Letter; 
-
 typedef struct World World;
 
 typedef enum FunctionResult 
@@ -1081,7 +1079,6 @@ typedef struct ObjectManager
 // Controls the player character
 typedef struct PlayerData
 {
-	Object *PlayerPtr;
 	ObjectReference PlayerRef;
 
 	PhysicsBox InteractBox;

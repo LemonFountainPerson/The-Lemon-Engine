@@ -1101,7 +1101,7 @@ void AddMessageToChat(const char msg[], int ID, Uint64 tickSent)
 	// console copy
 	char chatMsg[MESSAGE_LENGTH] = {0};
 
-	const char *username = getUsername(ID);
+	const char *username = GetUsername(ID);
 
 	if (username != NULL && username[0] != '\0')
 	{

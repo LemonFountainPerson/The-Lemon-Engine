@@ -424,7 +424,7 @@ void removeClient(int index, const char reason[])
 		deleteTrackedObjectsOwnedBy(index);
 	}
 
-	const char *name = getUsername(index);
+	const char *name = GetUsername(index);
 
 	if (name == NULL || name[0] == '\0')
 	{
@@ -452,7 +452,7 @@ void OpenedServer(World *GameWorld)
 
 void NewClientJoinedServer(int clientID)
 {
-	putConsole("%s joined the game", getUsername(clientID));
+	putConsole("%s joined the game", GetUsername(clientID));
 	
 	return;
 }
@@ -499,7 +499,7 @@ void SetUsernameLocally(int clientID, const char username[])
 
 		clientID = Networking.clientID;
 	}
-	
+
 	if (clientID >= 0)
 	{
 		CopyStringSafe(Networking.Clients[clientID].username, username, MAX_LEN);
@@ -1021,7 +1021,7 @@ void attemptResolveAddress(float deltaTime)
 	{
 		if (Networking.connectMode == SERVER)
 		{
-			closeServer();
+			CloseServer();
 		}
 		else
 		{
@@ -1043,7 +1043,7 @@ void attemptServerHost(World *GameWorld)
 
 	if (Networking.Server == NULL)
 	{
-		closeServer();
+		CloseServer();
 		putConsoleError("Failed to open server on port %d", Networking.serverPort);
 		return;
 	}
@@ -1511,7 +1511,7 @@ bool processClientEntrancePacket(NetworkPacket *packet, int clientID, World *Gam
 	// tell other clients that this client is joining
 	response.type = PACKET_CLIENT_JOINED;
 	response.data.clientInfo.clientID = clientID;
-	strcpy(response.data.clientInfo.clientUsername, getUsername(clientID));
+	strcpy(response.data.clientInfo.clientUsername, GetUsername(clientID));
 
 	SendPacketToAllClientsExcept(response, clientID);
 
@@ -2821,7 +2821,7 @@ void sendPlayerPacket(World *GameWorld)
 	packet.type = PACKET_PLAYER_UPDATE;
 	packet.tickSent = TickNumber();
 	packet.data.playerData = GameWorld->Player;
-	packet.data.playerData.PlayerPtr = NULL;
+	ClearObjectReference(&packet.data.playerData.PlayerRef);
 
 	WritePacketToClient(SERVER_CLIENT_SLOT, packet);
 

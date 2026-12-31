@@ -1609,7 +1609,7 @@ FuncResult ObjectBehaviour(World *GameWorld, Object *inputObject)
 	inputObject->reserved &= ~RFLAG_UPDATE_DISABLED;
 
 	#ifndef LEMON_USE_CUSTOM_CALLBACKS
-	if (inputObject == GameWorld->Player.PlayerPtr)
+	if (ObjectMatchesReference(GameWorld->Player.PlayerRef, inputObject))
 	{
 		UpdatePlayer(GameWorld);
 	}
@@ -1702,7 +1702,7 @@ FuncResult ObjectBehaviour(World *GameWorld, Object *inputObject)
 		case PUSHABLE_BOX:
 			ApplyFriction(getBox(inputObject), 0.9, 0.9, 1.0);
 
-			PhysicsBox *PlayerBox = getBox(GameWorld->Player.PlayerPtr);
+			PhysicsBox *PlayerBox = getBox(GetObject(GameWorld->Player.PlayerRef));
 			PhysicsBox *myBox = getBox(inputObject);
 
 			if (PlayerInteractingWithBox(myBox, GameWorld) && PlayerBox != NULL)
@@ -1998,11 +1998,6 @@ FuncResult updateObjectsState(ObjectManager *ObjectList, World *GameWorld)
 
 		if (current->reserved & RFLAG_TO_BE_DELETED)
 		{
-			if (GameWorld->Player.PlayerPtr == current)
-			{
-				PlayerObjectAboutToBeDeleted(&GameWorld->Player);
-			}
-
 			current = deleteObject(current, ObjectList);
 		}
 		else
@@ -2310,7 +2305,7 @@ void deleteAllFrameUpdateFunctions(ObjectManager *ObjectList)
 
 int EnemyAI(Object *enemy, World *GameWorld)
 {
-	Object *Player = GameWorld->Player.PlayerPtr;
+	Object *Player = GetObject(GameWorld->Player.PlayerRef);
 	if (Player == NULL)
 	{
 		return MISSING_DATA;
@@ -2329,20 +2324,20 @@ int UpdateCoin(Object *coin, World *GameWorld)
 		return MISSING_DATA;
 	}
 
-	PlayerData *Player = &GameWorld->Player;
+	Object *Player = GetObject(GameWorld->Player.PlayerRef);
 	PhysicsBox *coinBox = getBox(coin);
 
-	if (coinBox == NULL || Player->PlayerPtr == NULL)
+	if (coinBox == NULL || Player == NULL)
 	{
 		return MISSING_DATA;
 	}
 
-	if (CheckBoxOverlapsBoxBroad(getBox(Player->PlayerPtr), coinBox))
+	if (CheckBoxOverlapsBoxBroad(getBox(Player), coinBox))
 	{
-		Player->coinCount++;
+		GameWorld->Player.coinCount++;
 
 		char text[30];
-		snprintf(text, 30, "Coin Count: %d", Player->coinCount);
+		snprintf(text, 30, "Coin Count: %d", GameWorld->Player.coinCount);
 		ModifyTextWithName("CoinCounter", text, GameWorld);
 
 		AddParticleOnObject(GameWorld, SPARKLE, coin, 0.0, 0.0, 0);
@@ -2351,10 +2346,10 @@ int UpdateCoin(Object *coin, World *GameWorld)
 	}
 
 
-	if (coin->arg1 == 1 || (ButtonHeld(LMN_INTERACT2) && DistanceBetween(coin, Player->PlayerPtr) < 250.0))
+	if (coin->arg1 == 1 || (ButtonHeld(LMN_INTERACT2) && DistanceBetween(coin, Player) < 250.0))
 	{
 		coin->arg1 = 1;
-		PointObjectTowards(coin, Player->PlayerPtr);
+		PointObjectTowards(coin, Player);
 		
 		if (coinBox->forwardVelocity < 15.0)
 		{
@@ -2369,12 +2364,13 @@ int UpdateCoin(Object *coin, World *GameWorld)
 
 int UpdateSpring(Object *spring, World *GameWorld)
 {
-	if (spring == NULL || GameWorld == NULL || GameWorld->Player.PlayerPtr == NULL)
+	Object *PlayerObject = GetObject(GameWorld->Player.PlayerRef);
+	if (spring == NULL || PlayerObject == NULL)
 	{
 		return MISSING_DATA;
 	}
 
-	PhysicsBox *PlayerBox = getBox(GameWorld->Player.PlayerPtr);
+	PhysicsBox *PlayerBox = getBox(PlayerObject);
 	PhysicsBox *springBox = getBox(spring);
 	
 	if (CheckBoxOverlapsBoxBroad(PlayerBox, springBox) && PlayerBox->prevYPos > springBox->yPos + springBox->ySize)
@@ -2973,7 +2969,7 @@ int UpdateDoor(Object *Door, World *GameWorld)
 {
 	// arg1, arg2: [x/y]Pos of destination
 
-	Object *player = GameWorld->Player.PlayerPtr;
+	Object *player = GetObject(GameWorld->Player.PlayerRef);
 	if (player == NULL || Door == NULL)
 	{
 		return MISSING_DATA;
@@ -3012,14 +3008,14 @@ int UpdateDoor(Object *Door, World *GameWorld)
 
 int TeleportPlayerToExitDoor(Object *Door, World *GameWorld)
 {	
-	if (GameWorld == NULL || Door == NULL || GameWorld->Player.PlayerPtr == NULL)
+	if (GameWorld == NULL || Door == NULL)
 	{
 		return MISSING_DATA;
 	}
 
 	PlayerData *Player = &GameWorld->Player;
 
-	GoToObject(Player->PlayerPtr, Door);
+	GoToObject(GetObject(Player->PlayerRef), Door);
 
 	PlaySound("Objects/DoorOpen", 1.0, OBJECT_SFX);
 			
@@ -3034,7 +3030,7 @@ int UpdateLevelDoor(Object *Door, World *GameWorld)
 	// arg1: Level to load
 	// arg2, arg3: X/Y for Player at start of level
 
-	Object *player = GameWorld->Player.PlayerPtr;
+	Object *player = GetObject(GameWorld->Player.PlayerRef);
 
 	if (Door == NULL || player == NULL)
 	{

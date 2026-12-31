@@ -153,7 +153,7 @@ int ExecuteGameEvent(GameEvent *inputEvent, World *GameWorld, RenderFrame *Scree
 
 				Position2D pos = getGameEventPosition(inputEvent, NULL);
 
-				GoTo(GameWorld->Player.PlayerPtr, pos.x, pos.y);
+				GoTo(GetObject(GameWorld->Player.PlayerRef), pos.x, pos.y);
 			} break;
 
 		case EVENT_ADD_OBJECT:
@@ -224,14 +224,14 @@ int ExecuteGameEvent(GameEvent *inputEvent, World *GameWorld, RenderFrame *Scree
 			{
 				Position2D Pos = getGameEventPosition(inputEvent, NULL);
 
-				GoTo(GameWorld->Player.PlayerPtr, Pos.x, Pos.y);
+				GoTo(GetObject(GameWorld->Player.PlayerRef), Pos.x, Pos.y);
 			} break;
 
 		case EVENT_TELEPORT_PLAYER_TO_EXIT_DOOR:
 			{
 				Position2D Pos = getGameEventPosition(inputEvent, NULL);
 
-				centerOnXY(GameWorld->Player.PlayerPtr, Pos.x, Pos.y);
+				centerOnXY(GetObject(GameWorld->Player.PlayerRef), Pos.x, Pos.y);
 				ResetPlayer(&GameWorld->Player);
 				PlaySound("Objects/DoorOpen.mp3", 1.0, OBJECT_SFX);
 			} break;
@@ -1310,14 +1310,15 @@ int CountGameEventArgs(GameEvent *input)
 }
 
 
-bool detectPlayer(Object* inputObject, PlayerData *Player)
+bool detectPlayer(Object* inputObject, World *GameWorld)
 {
-	if (Player == NULL || Player->PlayerPtr == NULL || inputObject == NULL)
+	Object *playerObject = GetPlayer(GameWorld);
+	if (playerObject == NULL || inputObject == NULL)
 	{
 		return false;
 	}
 
-	bool touchingPlayer = CheckBoxOverlapsBoxBroad(getBox(Player->PlayerPtr), getBox(inputObject));
+	bool touchingPlayer = CheckBoxOverlapsBoxBroad(getBox(playerObject), getBox(inputObject));
 
 	if (touchingPlayer && inputObject->Action == 0)
 	{
@@ -1402,8 +1403,6 @@ int UpdateFlagObject(Object* flag, World *GameWorld)
 		return MISSING_DATA;
 	}
 
-	PlayerData *Player = &GameWorld->Player;
-
 	if (GameWorld->GameState != GAMEPLAY || (flag->reserved & RFLAG_TO_BE_DELETED) != 0)
 	{
 		return ACTION_DISABLED;
@@ -1423,27 +1422,29 @@ int UpdateFlagObject(Object* flag, World *GameWorld)
 
 		case GAME_EVENT_TRIGGER:
 		{
-			if (detectPlayer(flag, Player))
+			if (detectPlayer(flag, GameWorld))
 			{
 				ExecuteLevelFlagEvent(flag, GameWorld);
 			}
 		} break;
 
 		case LEVEL_TRIGGER:
-		if (detectPlayer(flag, Player))
+		if (detectPlayer(flag, GameWorld))
 		{
 			SwitchLevel(flag->arg2, GameWorld);
 		}
 		break;
 
 		case LEVEL_TRIGGER_SEAMLESS:
-		if (detectPlayer(flag, Player))
-		{
-			Player->PlayerPtr->reserved |= RFLAG_PRESERVE_OBJECT;
-			SwitchLevel(flag->arg2, GameWorld);
-			Player->PlayerPtr->reserved &= ~RFLAG_PRESERVE_OBJECT;
-		}
-		break;
+		{			
+			if (detectPlayer(flag, GameWorld))
+			{
+				Object *player = GetObject(GameWorld->Player.PlayerRef);
+				player->reserved |= RFLAG_PRESERVE_OBJECT;
+				SwitchLevel(flag->arg2, GameWorld);
+				player->reserved &= ~RFLAG_PRESERVE_OBJECT;
+			}
+		} break;
 
 		case DELETE_OBJECT_TRIGGER:
 		{
@@ -1494,7 +1495,7 @@ int UpdateFlagObject(Object* flag, World *GameWorld)
 		} break;
 
 		case SET_BACKGROUND_TRIGGER:
-		if (detectPlayer(flag, Player))
+		if (detectPlayer(flag, GameWorld))
 		{
 			SwitchBackGroundSprite(flag->arg2, flag->arg3, &GameWorld->WorldBackground);
 		} break;
@@ -1502,7 +1503,7 @@ int UpdateFlagObject(Object* flag, World *GameWorld)
 
 		case FALSE_CAMERA_BOUNDARY:
 		{
-			if (detectPlayer(flag, Player))
+			if (detectPlayer(flag, GameWorld))
 			{
 				MarkObjectForDeletion(flag);
 			}
@@ -1549,16 +1550,16 @@ int UpdateFlagObject(Object* flag, World *GameWorld)
 		} break;
 
 		case LOAD_PART_TRIGGER:
-		if (detectPlayer(flag, Player))
+		if (detectPlayer(flag, GameWorld))
 		{
 			streamPartition(flag->arg2, GameWorld);
 		}
 		break;
 
 		case SET_PLAYER_LAYER:
-		if (detectPlayer(flag, Player))
+		if (detectPlayer(flag, GameWorld))
 		{
-			setDisplayLayer(Player->PlayerPtr, getDisplayLayer(flag));
+			setDisplayLayer(GetPlayer(GameWorld), getDisplayLayer(flag));
 		} break;
 
 		default:

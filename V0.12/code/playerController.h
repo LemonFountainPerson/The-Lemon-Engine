@@ -4,6 +4,8 @@ PlayerData* InitialisePlayerData(PlayerData *Player);
 
 int InitialisePlayerObject(Object *Player, World *GameWorld);
 
+Object* GetPlayer(World *GameWorld);
+
 
 int LoadPlayerSprites(SpriteSet *inputSet);
 

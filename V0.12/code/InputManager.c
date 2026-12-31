@@ -944,7 +944,7 @@ void MasterControls(World *GameWorld, SDL_Window *window)
 		}
 	}
 
-	if (DebugSettings.PauseEngine == ENGINE_PAUSED || GameWorld->Player.PlayerPtr == NULL)
+	if (DebugSettings.PauseEngine == ENGINE_PAUSED || GameWorld->Player.PlayerRef.obj == NULL)
 	{
 		float speed = 512.0 * DeltaTime();
 		if (ButtonHeld(LMN_LEFT))

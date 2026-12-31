@@ -23,13 +23,13 @@ int CameraControl(World *GameWorld, Camera *inputCamera)
 	{
 		case FOLLOW_PLAYER:
 		{
-			if (GameWorld->Player.PlayerPtr == NULL)
+			if (ObjectDeleted(GameWorld->Player.PlayerRef))
 			{
 				inputCamera->CameraMode = FREE_ROAM_RESTRICTED;
 				return MISSING_DATA;
 			}
 
-			PhysicsBox *PlayerBox = getBox(GameWorld->Player.PlayerPtr);
+			PhysicsBox *PlayerBox = getBox(GetObject(GameWorld->Player.PlayerRef));
 
 			float xDifference = PlayerBox->xPos - inputCamera->CameraX;
 

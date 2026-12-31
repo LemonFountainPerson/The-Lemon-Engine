@@ -118,7 +118,7 @@ int CountGameEventArgs(GameEvent *input);
 
 int InitialiseLevelFlag(Object *inputObject, ObjectManager *ObjectList);
 
-bool detectPlayer(Object* inputObject, PlayerData *Player);
+bool detectPlayer(Object* inputObject, World *GameWorld);
 
 bool detectCamera(Object* inputObject, Camera inputCamera);
 

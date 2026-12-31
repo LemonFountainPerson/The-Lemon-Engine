@@ -46,7 +46,6 @@ PlayerData* InitialisePlayerData(PlayerData *Player)
 	Player->cancelRange = 11;
 	Player->jumpForce = 14.0;
 
-	Player->PlayerPtr = NULL;
 	ClearObjectReference(&Player->PlayerRef);
 
 	return Player;
@@ -55,13 +54,14 @@ PlayerData* InitialisePlayerData(PlayerData *Player)
 
 int ResetPlayer(PlayerData *Player)
 {
-	if (Player == NULL || Player->PlayerPtr == NULL)
+	Object *PlayerObj = GetObject(Player->PlayerRef);
+	if (PlayerObj == NULL)
 	{
 		return MISSING_DATA;
 	}
 
-	PhysicsBox *PlayerBox = getBox(Player->PlayerPtr);
-	DisplayData *PlayerDisplay = getDisplay(Player->PlayerPtr);
+	PhysicsBox *PlayerBox = getBox(PlayerObj);
+	DisplayData *PlayerDisplay = getDisplay(PlayerObj);
 
 	PlayerBox->forwardVelocity = 0.0;
 	PlayerBox->xVelocity = 0.0;
@@ -76,14 +76,10 @@ int ResetPlayer(PlayerData *Player)
 	return LEMON_SUCCESS;
 }
 
-
-int PlayerObjectAboutToBeDeleted(PlayerData *Player)
+Object* GetPlayer(World *GameWorld)
 {
-	Player->PlayerPtr = NULL;
-
-	return LEMON_SUCCESS;
+	return GetObject(GameWorld->Player.PlayerRef);
 }
-
 
 FuncResult UpdatePlayer(World *GameWorld)
 {
@@ -91,7 +87,6 @@ FuncResult UpdatePlayer(World *GameWorld)
 
 	if (ObjectDeleted(Player->PlayerRef))
 	{
-		Player->PlayerPtr = NULL;
 		ClearObjectReference(&Player->PlayerRef);
 		return MISSING_DATA;
 	}
@@ -119,7 +114,7 @@ FuncResult UpdatePlayer(World *GameWorld)
 
 void playerNoclip(PlayerData *Player, World *GameWorld)
 {
-	PhysicsBox *playerBox = getBox(Player->PlayerPtr);
+	PhysicsBox *playerBox = getBox(GetObject(Player->PlayerRef));
 	playerBox->solid = UNSOLID;
 
 	if (ButtonHeld(LMN_LEFT))
@@ -154,12 +149,12 @@ void playerNoclip(PlayerData *Player, World *GameWorld)
 
 int PlayerPlatformerPhysics(PlayerData *Player, World *GameWorld)
 {
-	if (Player == NULL || Player->PlayerPtr == NULL)
+	Object *PlayerObject = GetObject(Player->PlayerRef);
+	if (PlayerObject == NULL)
 	{
 		return MISSING_DATA;
 	}
-
-	Object *PlayerObject = Player->PlayerPtr; 
+ 
 	PhysicsComponent *phys = getPhysicsComponent(PlayerObject, GameWorld);
 
 	if (phys == NULL)
@@ -167,7 +162,7 @@ int PlayerPlatformerPhysics(PlayerData *Player, World *GameWorld)
 		return MISSING_DATA;
 	}
 
-	PhysicsBox *PlayerBox = getBox(Player->PlayerPtr);
+	PhysicsBox *PlayerBox = getBox(PlayerObject);
 
 	float hAxis = getGamePadLeftStickX();
 	float vAxis = getGamePadLeftStickY();
@@ -272,18 +267,12 @@ int PlayerPlatformerPhysics(PlayerData *Player, World *GameWorld)
 
 int PlayerTopDownPhysics(PlayerData *Player, World *GameWorld)
 {
-	if (Player == NULL)
+	Object *PlayerObject = GetObject(Player->PlayerRef);
+	if (PlayerObject == NULL)
 	{
 		return MISSING_DATA;
 	}
-
-	Object *PlayerObject = Player->PlayerPtr;
 	PhysicsBox *PlayerBox = getBox(PlayerObject);
-
-	if (PlayerObject == NULL || PlayerBox == NULL)
-	{
-		return MISSING_DATA;
-	}
 
 	float speed = 14.0;
 
@@ -345,8 +334,9 @@ int PlayerJump(PlayerData *Player, bool jump, World *GameWorld)
 	// Player must be moving upwards or not be holding the button from previous jump to continue jumping/jump again
 	// Jumping is set up this way both for variable jumping heights and coyote frames
 
-	PhysicsBox *PlayerBox = getBox(Player->PlayerPtr);
-	DisplayData *PlayerDisplay = getDisplay(Player->PlayerPtr);
+	Object *PlayerObject = GetObject(Player->PlayerRef);
+	PhysicsBox *PlayerBox = getBox(PlayerObject);
+	DisplayData *PlayerDisplay = getDisplay(PlayerObject);
 
 	if (Player->jumpProgress < Player->jumpRange && jump)
 	{
@@ -382,14 +372,15 @@ int PlayerJump(PlayerData *Player, bool jump, World *GameWorld)
 
 int HandlePlayerInteract(PlayerData *Player, World *GameWorld)
 {
-	if (Player == NULL)
+	Object *PlayerObject = GetObject(Player->PlayerRef);
+	if (PlayerObject == NULL)
 	{
 		return MISSING_DATA;
 	}
 
 	PhysicsBox *InteractBox = &Player->InteractBox;
 
-	if (Player->PlayerPtr->State == ACTOR_STATE || GameWorld->SceneManager.CurrentCutscene[0] != '\0')
+	if (PlayerObject->State == ACTOR_STATE || GameWorld->SceneManager.CurrentCutscene[0] != '\0')
 	{
 		InteractBox->xSize = 0;
 		InteractBox->ySize = 0;
@@ -397,7 +388,7 @@ int HandlePlayerInteract(PlayerData *Player, World *GameWorld)
 		return ACTION_DISABLED;
 	}
 
-	PhysicsBox *PlayerBox = getBox(Player->PlayerPtr);
+	PhysicsBox *PlayerBox = getBox(PlayerObject);
 	
 	if (ButtonPressed(LMN_INTERACT))
 	{
@@ -440,15 +431,15 @@ bool PlayerInteractingWithBox(PhysicsBox *inputBox, World *GameWorld)
 
 int animatePlayer(PlayerData *Player, World *GameWorld)
 {
-	if (Player == NULL || Player->PlayerPtr == NULL)
+	Object *PlayerObject = GetObject(Player->PlayerRef);
+	if (PlayerObject == NULL)
 	{
 		return MISSING_DATA;
 	}
 
-	Object *PlayerObj = Player->PlayerPtr;
-	PhysicsBox *PlayerBox = getBox(PlayerObj);
-	DisplayData *PlayerDisplay = getDisplay(PlayerObj);
-	int inAir = getPhysicsAirTime(PlayerObj, GameWorld);
+	PhysicsBox *PlayerBox = getBox(PlayerObject);
+	DisplayData *PlayerDisplay = getDisplay(PlayerObject);
+	int inAir = getPhysicsAirTime(PlayerObject, GameWorld);
 	
 	if (Player->jumpProgress > 0)
 	{

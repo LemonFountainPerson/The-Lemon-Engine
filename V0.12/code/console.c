@@ -966,7 +966,7 @@ FuncResult ConsoleCommand_SetUsername(LemonFile *input, World *GameWorld)
 {
 	char arg[TYPED_INPUT_MAX_LEN];
 	getNextArg(input, arg, TYPED_INPUT_MAX_LEN);
-	setMyUsername(arg);
+	SetMyUsername(arg);
 
 	return LEMON_SUCCESS;
 }
@@ -1725,7 +1725,7 @@ FuncResult ConsoleCommand_SetPos(LemonFile *input, World *GameWorld)
 	float x = getNextArgFloat(input);
 	float y = getNextArgFloat(input);
 
-	GoTo(GameWorld->Player.PlayerPtr, x, y);
+	GoTo(GetObject(GameWorld->Player.PlayerRef), x, y);
 
 	return LEMON_SUCCESS;
 }
@@ -1912,14 +1912,15 @@ FuncResult ConsoleCommand_Help(LemonFile *input, World *GameWorld)
 
 FuncResult ConsoleCommand_Noclip(LemonFile *input, World *GameWorld)
 {
-	if (GameWorld->Player.PlayerPtr == NULL)
+	Object *PlayerObject = GetObject(GameWorld->Player.PlayerRef);
+	if (PlayerObject == NULL)
 	{
 		putConsole("No Player character found!");
 		DebugSettings.noclip = false;
 		return LEMON_SUCCESS;
 	}
 
-	PhysicsComponent *phys = getPhysicsComponent(GameWorld->Player.PlayerPtr, GameWorld);
+	PhysicsComponent *phys = getPhysicsComponent(PlayerObject, GameWorld);
 
 	if (phys == NULL)
 	{
@@ -1929,7 +1930,7 @@ FuncResult ConsoleCommand_Noclip(LemonFile *input, World *GameWorld)
 	}
 
 	DebugSettings.noclip = !DebugSettings.noclip;
-	PhysicsBox *PlayerBox = getBox(GameWorld->Player.PlayerPtr);
+	PhysicsBox *PlayerBox = getBox(PlayerObject);
 
 	if (DebugSettings.noclip == true)
 	{
@@ -2027,7 +2028,7 @@ FuncResult ConsoleCommand_Interp(LemonFile *input, World *GameWorld)
 
 FuncResult ConsoleCommand_WhoAmI(LemonFile *input, World *GameWorld)
 {
-	putConsole(getMyUsername());
+	putConsole(GetMyUsername());
 	return LEMON_SUCCESS;
 }
 

@@ -671,7 +671,7 @@ int saveSettings(int saveFile, World *GameWorld)
 
 	char buffer[200] = {0};
 
-	snprintf(buffer, 200, "\nUserName: \"%s\"\n", getMyUsername());
+	snprintf(buffer, 200, "\nUserName: \"%s\"\n", GetMyUsername());
 	fwrite(buffer, sizeof(char), strlen(buffer), fPtr);
 
 	snprintf(buffer, 200, "Resolution: %d %d\n", ScreenData.screenWidth, ScreenData.screenHeight);
@@ -1002,7 +1002,7 @@ int loadSaveData(const char *fileName, World *GameWorld)
 		else if (StringEquals(readPhrase, "UserName:"))
 		{
 			getNextArg(&file, readPhrase, MAX_LEN);
-			setMyUsername(readPhrase);
+			SetMyUsername(readPhrase);
 		}
 		else
 		{
@@ -1746,12 +1746,13 @@ int loadLevelFlag(char keyword[MAX_LEN], World *GameWorld, LemonFile *file)
 		float x = getNextArgFloat(file);
 		float y = getNextArgFloat(file);
 
-		if (GameWorld->Player.PlayerPtr == NULL)
+		Object *PlayerObject = GetObject(GameWorld->Player.PlayerRef);
+		if (PlayerObject == NULL)
 		{
 			return MISSING_DATA;
 		}
 
-		PhysicsBox *playerBox = getBox(GameWorld->Player.PlayerPtr);
+		PhysicsBox *playerBox = getBox(PlayerObject);
 		
 		if (playerBox->xPos != playerBox->prevXPos || playerBox->prevYPos != playerBox->yPos)
 		{
@@ -2221,10 +2222,9 @@ int ApplyObjectLoadCommand(LemonFile *file, char command[MAX_LEN], Object *input
 	else if (!strcmp(command, "SETASPLAYER") || !strcmp(command, "SETPLAYER"))
 	{
 		GameWorld->MainCamera.CameraMode = FOLLOW_PLAYER;
-		GameWorld->Player.PlayerPtr = inputObject;
+		SetObjectReference(&GameWorld->Player.PlayerRef, inputObject);
 		DebugSettings.noclip = false;
 		SetObjectName(inputObject, "Player");
-		SetObjectReference(&GameWorld->Player.PlayerRef, inputObject);
 		
 		TrackObjectOverNetwork(inputObject, GameWorld);
 	}
