@@ -98,6 +98,14 @@ Everything is subject to change.
 
 - [OpenedServer()](Func_OpenedServer.md)
 
+- [GetUsername()](Func_GetUsername.md)
+
+- [GetMyUsername()](Func_GetMyUsername.md)
+
+- [SetUsername()](Func_SetUsername.md)
+
+- [SetMyUsername()](Func_SetMyUsername.md)
+
 
 # Data Structures
 
@@ -137,6 +145,8 @@ Everything is subject to change.
 
 - [ClientSlot](Data_ClientSlot.md)
 
+- [NetworkPacket](Data_NetworkPacket.md)
+
 
 # Enums
 
@@ -171,4 +181,6 @@ Everything is subject to change.
 - [SolidType](Enum_SolidType.md)
 
 - [SoundState](Enum_SoundState.md)
+
+- [PacketType](Enum_PacketType.md)
 

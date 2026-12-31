@@ -242,7 +242,7 @@ void DisconnectFromServer(void)
 	Networking.online = false;
 	Networking.connectMode = OFFLINE;
 	Networking.clientID = NO_CLIENT_ID;
-	CopyString(Networking.serverUsername, getMyUsername(), MAX_LEN);
+	CopyString(Networking.serverUsername, GetMyUsername(), MAX_LEN);
 	
 	return;
 }
@@ -463,32 +463,35 @@ void JoinedServer(World *GameWorld)
 	return;
 }
 
-const char* getUsername(int clientID)
+const char* GetUsername(int clientID)
 {
-	if (clientID >= 0 && clientID < MAX_CLIENTS)
-	{
-		return Networking.Clients[clientID].username;
-	}
-
-	if (clientID == SERVER_CLIENT_ID)
-	{
-		return Networking.serverUsername;
-	}
-
 	if (Networking.clientID == clientID || clientID == LOCAL_CLIENT_ID)	
 	{
-		return getMyUsername();
+		return GetMyUsername();
+	}
+
+	if (IsOnline())
+	{
+		if (clientID >= 0 && clientID < MAX_CLIENTS)
+		{
+			return Networking.Clients[clientID].username;
+		}
+
+		if (clientID == SERVER_CLIENT_ID)
+		{
+			return Networking.serverUsername;
+		}
 	}
 
 	return "\0";
 }
 
-const char* getMyUsername(void)
+const char* GetMyUsername(void)
 {
 	return Networking.ClientUsername;
 }
 
-void setUsernameLocally(int clientID, const char username[])
+void SetUsernameLocally(int clientID, const char username[])
 {
 	if (clientID == Networking.clientID || clientID == LOCAL_CLIENT_ID)
 	{
@@ -496,7 +499,7 @@ void setUsernameLocally(int clientID, const char username[])
 
 		clientID = Networking.clientID;
 	}
-
+	
 	if (clientID >= 0)
 	{
 		CopyStringSafe(Networking.Clients[clientID].username, username, MAX_LEN);
@@ -509,19 +512,19 @@ void setUsernameLocally(int clientID, const char username[])
 	return;
 }
 
-void setMyUsername(const char newUsername[])
+void SetMyUsername(const char newUsername[])
 {
-	setUsername(newUsername, Networking.clientID);
+	SetUsername(newUsername, Networking.clientID);
 }
 
-void setUsername(const char newUsername[], int clientID)
+void SetUsername(const char newUsername[], int clientID)
 {
 	if (Networking.connectMode != SERVER && clientID != Networking.clientID)
 	{
 		return;
 	}
 
-	setUsernameLocally(clientID, newUsername);
+	SetUsernameLocally(clientID, newUsername);
 
 	if (!IsOnline())
 	{
@@ -532,7 +535,7 @@ void setUsername(const char newUsername[], int clientID)
 	packet.type = PACKET_CLIENT_NAME;
 	packet.tickSent = TickNumber();
 	packet.data.clientInfo.clientID = clientID;
-	strcpy(packet.data.clientInfo.clientUsername, getUsername(clientID));
+	strcpy(packet.data.clientInfo.clientUsername, GetUsername(clientID));
 
 	if (Networking.connectMode == CLIENT)
 	{
@@ -1326,7 +1329,7 @@ bool processSetupPacket(NetworkPacket *packet, World *GameWorld)
 
 	clientEntrance.type = PACKET_CLIENT_ENTRANCE;
 	clientEntrance.tickSent = TickNumber();
-	strcpy(clientEntrance.data.clientEnter.clientUsername, getMyUsername());
+	strcpy(clientEntrance.data.clientEnter.clientUsername, GetMyUsername());
 
 	const char *passwordAttempt = GetConVarAsString("net_password");
 	if (packet->data.setup.passwordRequired)
@@ -1351,7 +1354,7 @@ bool processWelcomePacket(NetworkPacket *packet, World *GameWorld)
 
 	// get clientID; server is telling the client which ID they are
 	Networking.clientID = welcome->assignedClientID;
-	setUsernameLocally(Networking.clientID, Networking.serverUsername);
+	SetUsernameLocally(Networking.clientID, Networking.serverUsername);
 
 	// match tickrate
 	Networking.connectMode = OFFLINE;
@@ -1484,7 +1487,7 @@ bool processClientEntrancePacket(NetworkPacket *packet, int clientID, World *Gam
 	}
 	
 	joinedClient->State = CLIENT_STATE_JOINED;
-	setUsernameLocally(clientID, packet->data.clientEnter.clientUsername);
+	SetUsernameLocally(clientID, packet->data.clientEnter.clientUsername);
 	NewClientJoinedServer(clientID);
 
 	NetworkPacket response = {0};
@@ -1683,7 +1686,7 @@ bool receiveClientData(int index, World *GameWorld)
 			{
 				if (index == received.data.clientInfo.clientID)
 				{
-					setUsername(received.data.clientInfo.clientUsername, index);
+					SetUsername(received.data.clientInfo.clientUsername, index);
 				}
 				else
 				{
@@ -1763,7 +1766,7 @@ bool receiveServerData(World *GameWorld)
 	
 		case PACKET_CLIENT_JOINED:
 			{
-				setUsernameLocally(received.data.clientInfo.clientID, received.data.clientInfo.clientUsername);
+				SetUsernameLocally(received.data.clientInfo.clientID, received.data.clientInfo.clientUsername);
 				NewClientJoinedServer(received.data.clientInfo.clientID);
 			} break;
 
@@ -1782,7 +1785,7 @@ bool receiveServerData(World *GameWorld)
 
 		case PACKET_CLIENT_NAME:
 			{
-				setUsernameLocally(received.data.clientInfo.clientID, received.data.clientInfo.clientUsername);
+				SetUsernameLocally(received.data.clientInfo.clientID, received.data.clientInfo.clientUsername);
 			} break;
 
 		case PACKET_OBJECT_RESPONSE_ADD:

@@ -33,15 +33,15 @@ void NewClientJoinedServer(int clientID);
 
 void JoinedServer(World *GameWorld);
 
-const char* getUsername(int clientID);
+const char* GetUsername(int clientID);
 
-const char* getMyUsername(void);
+const char* GetMyUsername(void);
 
-void setUsernameLocally(int clientID, const char username[]);
+void SetUsernameLocally(int clientID, const char username[]);
 
-void setMyUsername(const char username[]);
+void SetMyUsername(const char username[]);
 
-void setUsername(const char username[], int clientID);
+void SetUsername(const char username[], int clientID);
 
 void KickClient(const char username[]);
 
