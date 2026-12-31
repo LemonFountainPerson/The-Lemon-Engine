@@ -1,5 +1,6 @@
 #include "LemonEngine.h"
 
+
 //static int outgoing = 0;
 
 // isaac64 RNG should only be used by Networking, as it is often re-seeded for encryption (For regular game RNG use PickRandomIntBetween or PickRandomFloatBetween)
@@ -21,6 +22,7 @@ bool InitialiseNetwork(void)
 		return false;
 	}
 
+	Networking.online = false;
 	Networking.connectMode = OFFLINE;
 	Networking.NetworkTick = 0;
 
@@ -33,7 +35,7 @@ bool InitialiseNetwork(void)
 	Networking.timeElapsed = 0.0;
 	NewConsoleVariable("net_updaterate", "time between updates", CONVAR_FLOAT, "0.033", 0);
 	NewConsoleVariable("net_connectiontimeout", "max time allowed before a connection is considered lost", CONVAR_FLOAT, "16.0", 0);
-	NewConsoleVariable("net_password", "password required to join server", CONVAR_STRING, "", CONFLAG_PROTECTED);
+	NewConsoleVariable("net_password", "password required to join server", CONVAR_STRING, "\0", CONFLAG_PROTECTED);
 
 
 	Networking.Server = NULL;
@@ -51,6 +53,7 @@ bool InitialiseNetwork(void)
 	}
 	Networking.blockedIndex = 0;
 
+	strcpy(Networking.ClientUsername, "Unnamed");
 	strcpy(Networking.serverUsername, "Unnamed");
 	
 	memset(&Networking.NetworkEvents, 0, sizeof(GameEventManager));
@@ -63,7 +66,7 @@ bool InitialiseNetwork(void)
 
 bool IsOnline(void)
 {
-	return (Networking.connectMode == CLIENT || Networking.connectMode == SERVER);
+	return Networking.online;
 }
 
 bool openServer(const char ip[], Uint16 portNumber, World *GameWorld)
@@ -107,7 +110,7 @@ bool openServer(const char ip[], Uint16 portNumber, World *GameWorld)
 	Networking.serverPort = portNumber;
 	Networking.timeElapsed = 0.0;
 
-	SetConVarNamed("net_password", "");
+	SetConVarNamed("net_password", "\0");
 	SetConVarNamed("cheats", "false");
 
 	return true;
@@ -120,6 +123,7 @@ void closeServer(void)
 		return;
 	}
 
+	Networking.online = false;
 	Networking.connectMode = OFFLINE;
 
 	for (int i = 0; i < MAX_BLOCKED_CLIENTS; i++)
@@ -238,6 +242,7 @@ void DisconnectFromServer(void)
 	}
 
 	ClearClientSlot(SERVER_CLIENT_SLOT);
+	Networking.online = false;
 	Networking.connectMode = OFFLINE;
 	Networking.clientID = NO_CLIENT_ID;
 	CopyString(Networking.serverUsername, getMyUsername(), MAX_LEN);
@@ -463,7 +468,7 @@ void JoinedServer(World *GameWorld)
 
 const char* getUsername(int clientID)
 {
-	if (clientID >= 0)
+	if (clientID >= 0 && clientID < MAX_CLIENTS)
 	{
 		return Networking.Clients[clientID].username;
 	}
@@ -473,23 +478,28 @@ const char* getUsername(int clientID)
 		return Networking.serverUsername;
 	}
 
-	return "";
+	if (Networking.clientID == clientID || clientID == LOCAL_CLIENT_ID)	
+	{
+		return getMyUsername();
+	}
+
+	return "\0";
 }
 
 const char* getMyUsername(void)
 {
-	if (Networking.clientID >= 0)
-	{
-		return Networking.Clients[Networking.clientID].username;
-	}
-	else
-	{
-		return Networking.serverUsername;
-	}
+	return Networking.ClientUsername;
 }
 
 void setUsernameLocally(int clientID, const char username[])
 {
+	if (clientID == Networking.clientID || clientID == LOCAL_CLIENT_ID)
+	{
+		CopyStringSafe(Networking.ClientUsername, username, MAX_LEN);
+
+		clientID = Networking.clientID;
+	}
+
 	if (clientID >= 0)
 	{
 		CopyStringSafe(Networking.Clients[clientID].username, username, MAX_LEN);
@@ -1038,6 +1048,7 @@ void attemptServerHost(World *GameWorld)
 		return;
 	}
 
+	Networking.online = true;
 	Networking.connectMode = SERVER;
 	Networking.timeElapsed = 0.0;
 	Networking.clientID = SERVER_CLIENT_ID;
@@ -1074,10 +1085,11 @@ void attemptClientConnect(World *GameWorld, float deltaTime)
 
 	if (status == NET_SUCCESS)
 	{
+		Networking.online = true;
 		Networking.connectMode = CLIENT;
 		Networking.Clients[SERVER_CLIENT_SLOT].State = CLIENT_STATE_START;
 		mySlot->Timer = 0.0;
-		Networking.clientID = AWAITING_CLIENT_ID;
+		Networking.clientID = NO_CLIENT_ID;
 		putConsole("Connection established to server");
 
 		NetworkPacket packet = {0};
@@ -1085,6 +1097,7 @@ void attemptClientConnect(World *GameWorld, float deltaTime)
 		packet.tickSent = TickNumber();
 		CopyString(packet.data.clientSetup.setupString, Networking.setUpString, MAX_LEN);
 		packet.data.clientSetup.trackedObjectCapacity = MAX_TRACKED_OBJECTS;
+		packet.data.clientSetup.clientCapacity = MAX_CLIENTS;
 
 		WritePacketToSocket(mySlot->socket, &packet);
 
@@ -1242,11 +1255,13 @@ void SendSetUpPacket(int client)
 	
 	packet.type = PACKET_SERVER_SETUP;
 
+	strcpy(packet.data.setup.specs.setupString, Networking.setUpString);
+	packet.data.setup.specs.trackedObjectCapacity = MAX_TRACKED_OBJECTS;
+	packet.data.setup.specs.clientCapacity = MAX_CLIENTS;
+
 	const char *password = GetConVarAsString("net_password");
 	packet.data.setup.passwordRequired = (password[0] != '\0');
-	strcpy(packet.data.setup.setupString, Networking.setUpString);
-	packet.data.setup.trackedObjectCapacity = MAX_TRACKED_OBJECTS;
-
+	
 	// p and g are very small, but by using the shared key as a seed for the rng, large keys can be created with a relatively large number pool
 	NetworkKey p = {{103567, 0, 0, 0}};
 	NetworkKey g = {{3, 0, 0, 0}};	
@@ -1267,14 +1282,14 @@ void SendSetUpPacket(int client)
 
 bool processSetupPacket(NetworkPacket *packet, World *GameWorld)
 {
-	if (Networking.connectMode != CLIENT || packet == NULL)	// only clients should accept set-up packets
+	if (Networking.connectMode != CLIENT || packet == NULL)	// only clients should accept server set-up packets
 	{
 		return false;
 	}
 
 	ServerSetup *setup = &packet->data.setup;
 
-	if (strcmp(setup->setupString, Networking.setUpString))
+	if (strcmp(setup->specs.setupString, Networking.setUpString))
 	{
 		// setup is not what we expected, likely incompatible
 		DisconnectWithMessage("Incompatible server");
@@ -1282,7 +1297,7 @@ bool processSetupPacket(NetworkPacket *packet, World *GameWorld)
 		return false;
 	}
 
-	if (setup->trackedObjectCapacity != MAX_TRACKED_OBJECTS)
+	if (setup->specs.trackedObjectCapacity != MAX_TRACKED_OBJECTS || setup->specs.clientCapacity != MAX_CLIENTS)
 	{
 		// value is not what we expected, likely incompatible
 		DisconnectWithMessage("Incompatible server");
@@ -1417,13 +1432,14 @@ void handlePendingClient(int clientID, World *GameWorld)
 
 bool processClientSetupPacket(NetworkPacket *packet, int clientID)
 {
-	if (!StringEquals(packet->data.clientSetup.setupString, Networking.setUpString))
+	NetworkSetup *setup = &packet->data.clientSetup;
+	if (!StringEquals(setup->setupString, Networking.setUpString))
 	{
 		removeClient(clientID, "Invalid game version");
 		return false;
 	}
 
-	if (packet->data.clientSetup.trackedObjectCapacity != MAX_TRACKED_OBJECTS)
+	if (setup->trackedObjectCapacity != MAX_TRACKED_OBJECTS || setup->clientCapacity != MAX_CLIENTS)
 	{
 		removeClient(clientID, "Invalid game instance");
 		return false;
@@ -2006,7 +2022,7 @@ void updateServerFlag(GameFlag *input)
 
 void sendCameraPositionToServer(World *GameWorld)
 {
-	if (Networking.clientID == AWAITING_CLIENT_ID)
+	if (Networking.clientID == NO_CLIENT_ID)
 	{
 		return;
 	}
@@ -2063,7 +2079,7 @@ int TrackObjectOverNetwork(Object *input, World *GameWorld)
 
 int addNewTrackedObject(Object *input, int owner, World *GameWorld)
 {
-	if (Networking.clientID == AWAITING_CLIENT_ID || Networking.clientID == NO_CLIENT_ID || input == NULL)
+	if (Networking.clientID == NO_CLIENT_ID || input == NULL)
 	{
 		return -1;
 	}
@@ -2505,7 +2521,7 @@ void updateTrackedObjectHealth(NetworkPacket *packet, World *GameWorld)
 
 void sendTrackedObjectPacketsToServer(World *GameWorld)
 {
-	if (Networking.clientID == AWAITING_CLIENT_ID || Networking.clientID == NO_CLIENT_ID)	
+	if (Networking.clientID == NO_CLIENT_ID)	
 	{
 		// if client hasn't received its clientID yet, it should not send packets
 		return;
@@ -2811,7 +2827,7 @@ void sendPlayerPacket(World *GameWorld)
 
 void sendGameEventPackets(int client)
 {
-	if (Networking.clientID == AWAITING_CLIENT_ID || Networking.clientID == NO_CLIENT_ID)	
+	if (Networking.clientID == NO_CLIENT_ID)	
 	{
 		// if client hasn't received its clientID yet, it should not send packets
 		return;
@@ -2923,6 +2939,7 @@ void sendCommandToClients(const char command[], World *GameWorld)
 	return;
 }
 
+// NetworkKey operations: not terribly efficient, but they are only used once per connection so they shouldn't affect much
 NetworkKey NetworkKeyAddConst(NetworkKey key, Uint64 addition)
 {
 	if (SDL_MAX_UINT64 - key.chunk[0] < addition)
@@ -2952,7 +2969,7 @@ NetworkKey NetworkKeySubtract(NetworkKey key, NetworkKey subtraction)
 	Uint64 carry = 0;
 	for (int i = 0; i < NETWORK_KEY_SIZE; i++)
 	{
-		Uint64 value = subtraction.chunk[i] + carry;
+		Uint64 value = subtraction.chunk[i] - carry;
 
 		if (key.chunk[i] < value)
 		{
@@ -3046,7 +3063,7 @@ NetworkKey NetworkKeyMultiply(NetworkKey left, NetworkKey right)
 			// check for overflow
 			bool overflow = (SDL_MAX_UINT32 - result[pos1] < lower);
 
-			// add value to pos
+			// add value to pos1
 			result[pos1] += lower;
 			result[pos1] &= SDL_MAX_UINT32;
 
@@ -3145,15 +3162,18 @@ void NetworkKeyDivide(NetworkKey a, NetworkKey b, NetworkKey results[2])
     }
     else
     {
+    	// (a / 2) / b, quo *= 2, rem *= 2
         NetworkKeyDivide(NetworkKeyBitShiftRight(a, 1), b, results);
         results[0] = NetworkKeyBitShiftLeft(results[0], 1);
         results[1] = NetworkKeyBitShiftLeft(results[1], 1);
 
+        // if a is odd, rem += 1
         if ((a.chunk[0] & 1) != 0) 
         {
             results[1] = NetworkKeyAddConst(results[1], 1);
         }
         
+        // if rem >= b, quo += 1, rem -= b
         if (!NetworkKeySmallerThan(results[1], b))
         {
             results[0] = NetworkKeyAddConst(results[0], 1);
@@ -3164,7 +3184,7 @@ void NetworkKeyDivide(NetworkKey a, NetworkKey b, NetworkKey results[2])
     return;
 }
 
-
+// This function does not seed itself, use randInitTime() to generate random keys and use randInit(key) to generate a specific sequence (i.e: for encryption)
 NetworkKey GetRandomNetworkKey(void)
 {
 	NetworkKey key;

@@ -33,8 +33,6 @@ int initialiseCutscene(const char name[], World *GameWorld)
 		return INVALID_DATA;
 	}
 
-	putConsoleTS("Starting Cutscene... Name: %s", name);
-
 	// Set-up cutscene
 	if (StringEquals(name, "TEST_SCENE"))
 	{
@@ -62,6 +60,8 @@ int initialiseCutscene(const char name[], World *GameWorld)
 			return LEMON_ERROR;
 		}
 	}
+
+	putConsoleTS("Starting Cutscene... Name: %s", name);
 
 	CopyString(GameWorld->SceneManager.CurrentCutscene, name, CUTSCENE_NAME_MAX);
 

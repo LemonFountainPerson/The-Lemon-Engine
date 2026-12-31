@@ -39,10 +39,10 @@ OBJECT:	MovingPlatform_Horizontal	2500	128	4064	6	105 #{TrackOverNetwork}
 
 
 OBJECT:	2	6500	0	128	192	
-OBJECT:	2	6628	0	128	192	{ FlipX }	
+OBJECT:	2	6628	0	128	192	{ FlipX AlignToGrid}	
 OBJECT:	2	7032	0	192	320	
 OBJECT:	1	7224	256	12	2	1
-OBJECT:	2	7596	0	192	320	{ FlipX }
+OBJECT:	2	7596	0	192	320	{ FlipX AlignToGrid }
 OBJECT:	3	7640	96	5	1
 OBJECT:		2	8800	0	2048	1024	{ FlipX }
 OBJECT:		2	9800	0	2048	1024	1
@@ -65,13 +65,13 @@ OBJECT: 1 0 0 0	{ setname "Me" }
 
 LVFLAG: DeleteBodyTrigger, -300, 0, 128, 3000   # deletes all 'body' objects it touches; typically players, enemies, npcs, etc.
 
-LogicRelay: "TestRelay" (Object.Exists("Player")) and (CurrentTick() > 60)
+LogicRelay: "TestRelay" (Object.Exists("Player")) and (Object.YPos("Player") > 60)
 {
-	GameEvent: "Console Command"		{ String command = "say \"This Is The Second Command!\" " }
-	-> 	"Console Command"		{ String command = "say This_Is_The_Fourth_Command!" }
+	GameEvent: "Chat Message"		{ String message = "say \"Spooky chat message!\" " }
 }
 
 GameEventTrigger: 2000 0 64 64 "Add Object" {String "name" = "EXAMPLE_OBJECT", Int "ObjectID" = 1} { setname "Trigger" }
+                    ->  "Play Cutscene" { String "scene" = "Scene1" }
 
 LoadIf: (GameFlag("flag1") == 2) and (Object.Exists("Me"))
 { 	

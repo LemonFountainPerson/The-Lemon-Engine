@@ -1239,11 +1239,23 @@ FuncResult ConsoleCommand_UsedMemory(LemonFile *input, World *GameWorld)
 
 FuncResult ConsoleCommand_AddObject(LemonFile *input, World *GameWorld)
 {
-	int ID = getNextArgInt(input);
+	char IDBuffer[OBJECT_TYPE_LENGTH] = {0};
+	getNextArg(input, IDBuffer, MAX_LEN);
+	int ID = getObjectID(IDBuffer);
+
 	int args[5] = {0};
-	for (int i = 0; i < 5; i++)
+
+	if (hasNextArgNumber(input))
 	{
-		args[i] = getNextArgInt(input);
+		for (int i = 0; i < 5; i++)
+		{
+			args[i] = getNextArgInt(input);
+		}
+	}
+	else
+	{
+		args[0] = (int)GameWorld->MainCamera.CameraX;
+		args[1] = (int)GameWorld->MainCamera.CameraY;
 	}
 
 	Object *newObject = AddObject(GameWorld, ID, args[0], args[1], args[2], args[3], args[4]);

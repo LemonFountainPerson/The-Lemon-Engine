@@ -5,7 +5,7 @@
 typedef struct LemonFile
 {
 	LemonFileType type;
-	const char *loaded;	
+	char *loaded;	
 	int index;
 	int size;
 } LemonFile;

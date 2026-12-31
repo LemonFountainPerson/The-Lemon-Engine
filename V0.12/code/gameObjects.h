@@ -36,7 +36,7 @@ void InitialiseObjectCache(ObjectReferenceCache *input, const char name[]);
 Object* FindObjectWithCache(ObjectReferenceCache *input, World *GameWorld);
 
 
-int snapPositionToTileGrid(Object *input);
+void snapPositionToTileGrid(Object *input);
 
 
 PhysicsBox* createPhysicsBox(SolidType inputSolid);
@@ -81,20 +81,19 @@ bool setRotateMode(Object *input, RotationMode mode);
 
 int getSubType(Object *input);
 
-int setSubType(Object *input, int subType);
+FuncResult setSubType(Object *input, int subType);
 
 
 
 // Helper function to set an object to a moving platform type 
 Object* InitialiseMovingPlatform(Object *inputObject, int bound, int speed, int timer, World *GameWorld);
 
-int InitialiseParticle(Object *particle, int animation, int particleLifeTime, World *GameWorld);
+FuncResult InitialiseParticle(Object *particle, int animation, int particleLifeTime, World *GameWorld);
 
 
-// Object Attribute Modifiers
-int switchObjectSprite(int spriteID, Object *inputObject);
+FuncResult switchObjectSprite(int spriteID, Object *inputObject);
 
-int switchObjectSpriteByName(const char spriteName[], Object *inputObject);
+FuncResult switchObjectSpriteByName(const char spriteName[], Object *inputObject);
 
 
 Object* deleteObject(Object *input, ObjectManager *objController);
@@ -106,9 +105,9 @@ void deleteAllObjects(ObjectManager *objectList);
 void deleteLevelObjects(ObjectManager *ObjectList);
 
 
-int MarkObjectForDeletion(Object *inputObject);
+bool MarkObjectForDeletion(Object *inputObject);
 
-int MarkObjectReferenceForDeletion(ObjectReference input);
+bool MarkObjectReferenceForDeletion(ObjectReference input);
 
 bool ObjectDeleted(ObjectReference input);
 
@@ -138,11 +137,20 @@ void SetDrawPriorityToBack(ObjectManager *objController, Object *input);
 FuncResult UpdateObjects(World *GameWorld);
 
 
-int ObjectBehaviour(World *GameWorld, Object *inputObject);
+FuncResult ObjectBehaviour(World *GameWorld, Object *inputObject);
 
-int UpdateObjectDisplays(World *GameWorld, float deltaTime);
+FuncResult MoveObject(Object *inputObject, World *GameWorld);
 
-int UpdateObjectDisplay(Object *inputObject, float deltaTime, World *GameWorld);
+void moveObjectX(Object *input, World *GameWorld);
+
+void moveObjectY(Object *input, World *GameWorld);
+
+void moveObjectForward(Object *input, World *GameWorld);
+
+
+FuncResult UpdateObjectDisplays(World *GameWorld, float deltaTime);
+
+FuncResult UpdateObjectDisplay(Object *inputObject, float deltaTime, World *GameWorld);
 
 
 void updatePreviousPositions(ObjectManager *ObjectList);
@@ -151,36 +159,27 @@ void ResetPreviousPosition(Object *input);
 
 void ClearObjectRenderQueue(ObjectManager *ObjectList);
 
-int updateObjectsState(ObjectManager *ObjectList, World *GameWorld);
+FuncResult updateObjectsState(ObjectManager *ObjectList, World *GameWorld);
 
-int UpdatePhysicsState(Object *inputObject, World *GameWorld);
+FuncResult UpdatePhysicsState(Object *inputObject, World *GameWorld);
 
-int applyMagnetisation(PhysicsBox *inputBox, PhysicsBox *GroundBox, World *GameWorld);
+void applyMagnetisation(PhysicsBox *inputBox, PhysicsBox *GroundBox, World *GameWorld);
 
-int ResolvePhysicsObjects(World *GameWorld);
+FuncResult ResolvePhysicsObjects(World *GameWorld);
 
-int UpdateParentChildLink(Object *inputObject);
+FuncResult UpdateParentChildLink(Object *inputObject);
 
 
 FuncResult UpdateObjectsFrame(World *GameWorld);
 
-int ExecuteFrameUpdateFunction(FrameUpdateFunction *inputFunction, World *GameWorld);
+FuncResult ExecuteFrameUpdateFunction(FrameUpdateFunction *inputFunction, World *GameWorld);
 
-int AddFrameUpdateFunction(TriggerableFunction FunctionPointer, Object *inputObject, ObjectManager *ObjectList);
+FuncResult AddFrameUpdateFunction(TriggerableFunction FunctionPointer, Object *inputObject, ObjectManager *ObjectList);
 
-int deleteAllFrameUpdateFunctions(ObjectManager *ObjectList);
-
-
-int ApplyFriction(PhysicsBox *inputBox, float forwardFriction, float xFriction, float yFriction);
+void deleteAllFrameUpdateFunctions(ObjectManager *ObjectList);
 
 
-int MoveObject(Object *inputObject, World *GameWorld);
-
-int moveObjectX(Object *input, World *GameWorld);
-
-int moveObjectY(Object *input, World *GameWorld);
-
-int moveObjectForward(Object *input, World *GameWorld);
+FuncResult ApplyFriction(PhysicsBox *inputBox, float forwardFriction, float xFriction, float yFriction);
 
 
 
@@ -192,9 +191,9 @@ int UpdateCoin(Object *coin, World *GameWorld);
 int UpdateSpring(Object *spring, World *GameWorld);
 
 
-int UpdateParticle(World *GameWorld, Object *particle);
+FuncResult UpdateParticle(World *GameWorld, Object *particle);
 
-int CustomParticleBehaviour(World *GameWorld, Object *particle);
+FuncResult CustomParticleBehaviour(World *GameWorld, Object *particle);
 
 
 int UpdateGateSwitch(Object *gateSwitch, World *GameWorld);
@@ -226,8 +225,6 @@ int UpdateLevelDoor(Object *Door, World *GameWorld);
 FuncResult GoTo(Object *inputObject, float destX, float destY);
 
 FuncResult GoToObject(Object *input, Object *dest);
-
-FuncResult GoToWithCollision(Object *inputObject, float destX, float destY, World *GameWorld);
 
 FuncResult SetXPosition(Object *inputObject, float newXPos);
 
@@ -318,12 +315,6 @@ int ResolveYCollision(PhysicsBox *movingBox, PhysicsBox *compareBox);
 
 
 int ApplyYPhysics(PhysicsBox *inputBox, PhysicsBox *physicsBox);
-
-
-int ResolveAllXCollisionsByPush(PhysicsBox *movingBox, World *GameWorld);
-
-
-int ResolveAllYCollisionsByPush(PhysicsBox *movingBox, ObjectManager *ObjectList);
 
 
 int resolveForwardCollision(PhysicsBox *movingBox, World *GameWorld);

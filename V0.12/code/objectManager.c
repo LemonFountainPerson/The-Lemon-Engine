@@ -1139,12 +1139,21 @@ ComponentType* getComponent(Object *input, ComponentList *List)
 	return &List->dense[List->sparse[input->index]];
 }
 
-int UpdateComponents(Object *input, World *GameWorld)
-{
-	UpdatePhysicsComponent(input, GameWorld);	
+#define UpdateComponentType(TYPE, FUNC) list = &GameWorld->ObjectList.objectComponents.TYPE; \
+										for (int i = 0; i < list->storedComponents; i++) \
+										{ 	Object *owner = &objectList[list->denseID[i]]; \
+											if ((owner->reserved & RFLAG_UPDATE_DISABLED) == 0 && owner->State == DEFAULT_STATE) \
+											{ FUNC(owner, GameWorld); } } 
 
-	UpdateHurtBox(input, GameWorld);
-	
+FuncResult UpdateComponents(World *GameWorld)
+{
+	Object *objectList = GameWorld->ObjectList.Objects;
+	ComponentList *list;
+
+	UpdateComponentType(HurtBox, UpdateHurtBox);
+
+	UpdateComponentType(PhysicsComponent, UpdatePhysicsState);
+		
 	return LEMON_SUCCESS;
 }
 
@@ -1296,7 +1305,7 @@ PhysicsComponent* getPhysicsComponent(Object *input, World *GameWorld)
 
 bool HasPhysics(Object *input, World *GameWorld)
 {
-	if (input == NULL)
+	if (!LEMON_COLLISION_PHYSICS)
 	{
 		return false;
 	}
@@ -1306,6 +1315,11 @@ bool HasPhysics(Object *input, World *GameWorld)
 
 bool HasGravity(Object *input, World *GameWorld)
 {
+	if (!LEMON_COLLISION_PHYSICS)
+	{
+		return false;
+	}
+
 	PhysicsComponent *myPhys = getComponentType(input, PhysicsComponent);
 
 	if (myPhys != NULL)
@@ -1345,19 +1359,8 @@ int getPhysicsAirTime(Object *input, World *GameWorld)
 
 void UpdatePhysicsComponent(Object *input, World *GameWorld)
 {
-	if (!LEMON_COLLISION_PHYSICS || GameWorld->PhysicsType != PLATFORMER)
-	{
-		return;
-	}
-
-	PhysicsComponent *phys = getComponentType(input, PhysicsComponent);
-
-	if (phys == NULL)
-	{
-		return;
-	}
-
 	PhysicsBox *inputBox = getBox(input);
+	PhysicsComponent *phys = getComponentType(input, PhysicsComponent);
 
 	// apply gravity
 	if (phys->gravity)
@@ -1367,7 +1370,7 @@ void UpdatePhysicsComponent(Object *input, World *GameWorld)
 		inputBox->yVelocity = fClamp(inputBox->yVelocity + GameWorld->GlobalGravityY, -64.0, 64.0);
 		inputBox->xVelocity = fClamp(inputBox->xVelocity + GameWorld->GlobalGravityX, -64.0, 64.0);
 	}
-
+	
 	return;
 }
 
@@ -1685,11 +1688,7 @@ void ApplyKnockBack(float knockback, double direction, Object *target)
 void UpdateHurtBox(Object *input, World *GameWorld)
 {
 	HurtBox *myHurtBox = getComponentType(input, HurtBox);
-	if (myHurtBox == NULL)
-	{
-		return;
-	}
-
+	
 	if (myHurtBox->lifeTime < 1)
 	{
 		MarkObjectForDeletion(input);

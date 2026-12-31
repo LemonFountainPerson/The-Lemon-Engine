@@ -233,11 +233,11 @@ typedef enum CameraState
 
 typedef enum ReservedFlags
 {
-	RFLAG_DEFAULT 			= 0x00000000,	// 0000
-	RFLAG_TO_BE_DELETED		= 0x00000001,	// 0001
-	RFLAG_CUTSCENE_IMMUNITY	= 0x00000002,	// 0010
-	RFLAG_PRESERVE_OBJECT	= 0x00000004,	// 0100
-	RFLAG_PRESERVE_ONCE		= 0x0000000C	// 1100 - activates PRESERVE_OBJECT as well
+	RFLAG_DEFAULT 			= 0x0000,	// 0000
+	RFLAG_TO_BE_DELETED		= 0x0001,	// 0001
+	RFLAG_CUTSCENE_IMMUNITY	= 0x0002,	// 0010
+	RFLAG_PRESERVE_OBJECT	= 0x0004,	// 0100
+	RFLAG_UPDATE_DISABLED	= 0x0008	// 1000
 } ReservedFlags;
 
 typedef enum ObjectState 
@@ -825,7 +825,7 @@ typedef struct AnimationEvent
 } AnimationEvent;
 
 
-typedef int (*TriggerableFunction)(Object*, struct World*);
+typedef FuncResult (*TriggerableFunction)(Object*, struct World*);
 
 typedef struct FrameUpdateFunction
 {
@@ -1595,23 +1595,27 @@ typedef struct TrackedObjectDeletion
 	int deletedID;
 } TrackedObjectDeletion;
 
-// first msg sent to server when connecting
-typedef struct ClientSetup
-{
-	char setupString[SETUP_STRING_LENGTH];
-	int trackedObjectCapacity;
-} ClientSetup;
 
 typedef struct NetworkKey
 {
 	Uint64 chunk[NETWORK_KEY_SIZE];
 } NetworkKey;
 
-// response to client setup
-typedef struct ServerSetup
+// first msg sent from client to server when connecting
+typedef struct NetworkSetup
 {
 	char setupString[SETUP_STRING_LENGTH];
 	int trackedObjectCapacity;
+	int clientCapacity;
+} NetworkSetup;
+
+// response to client setup
+typedef struct ServerSetup
+{
+	// char setupString[SETUP_STRING_LENGTH];
+	// int trackedObjectCapacity;
+	// int clientCapacity;
+	NetworkSetup specs;
 
 	bool passwordRequired;
 	NetworkKey serverPublicKey;
@@ -1660,7 +1664,7 @@ typedef struct NetworkVariable
 
 typedef union PacketData
 {
-	ClientSetup clientSetup;
+	NetworkSetup clientSetup;
 	ServerSetup setup;
 	NetworkKey clientPublicKey;
 	ClientEntrance clientEnter;
@@ -1714,10 +1718,11 @@ typedef enum ConnectionType
 
 typedef enum ClientID
 {
-	NO_CLIENT_ID = -4,
-	AWAITING_CLIENT_ID = -3, 
+	NO_CLIENT_ID = -3,
 	LOCAL_CLIENT_ID = -2, 
-	SERVER_CLIENT_ID = -1
+	SERVER_CLIENT_ID = -1,
+	CLIENT_1_ID
+	// etc
 } ClientID;
 
 typedef enum ClientState
@@ -1760,6 +1765,8 @@ typedef struct LargePacketBuffer
 
 typedef struct NetworkData
 {
+	char ClientUsername[MAX_LEN];
+	bool online;
 	ConnectionType connectMode;
 	Uint64 NetworkTick;
 

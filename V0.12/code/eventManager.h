@@ -90,7 +90,7 @@ float getGameEventFloatOrElse(GameEvent *input, const char name[], float default
 
 void addGameEventString(GameEvent *input, const char name[], const char val[]);
 
-char* getGameEventString(GameEvent *input, const char name[]);
+const char* getGameEventString(GameEvent *input, const char name[]);
 
 void addGameEventTick(GameEvent *input, const char name[], Uint64 val);
 

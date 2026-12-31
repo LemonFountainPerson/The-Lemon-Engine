@@ -105,6 +105,7 @@
 #define MAX_COMPONENT_SLOTS 200
 
 #define OBJECT_NAME_LENGTH 24
+#define OBJECT_TYPE_LENGTH 64
 #define ANIMATION_NAME_LENGTH 80
 #define COMPONENT_NAME_LENGTH 32
 #define DEFAULT_SCALEMODE SDL_SCALEMODE_NEAREST
@@ -185,10 +186,8 @@
 //								Physics values
 //-------------------------------------------------------------------------------------------------
 
-#define COLLISION_CYCLES 5
+#define COLLISION_CYCLES 3
 #define COLLISION_DEPTH 16
-
-#define FAST_COLLISION_THRESHOLD 999	// If objectCount is over this, it will switch to the faster but slightly less accurate collision detection
 
 //-------------------------------------------------------------------------------------------------
 

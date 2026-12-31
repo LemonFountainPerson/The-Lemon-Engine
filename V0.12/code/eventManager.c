@@ -180,21 +180,21 @@ int ExecuteGameEvent(GameEvent *inputEvent, World *GameWorld, RenderFrame *Scree
 
 		case EVENT_SET_GAME_FLAG:
 			{
-				char *flagName = getGameEventString(inputEvent, NULL);
+				const char *flagName = getGameEventString(inputEvent, NULL);
 				int newValue = getGameEventInt(inputEvent, NULL);
 				SetGameFlag(flagName, newValue);
 			} break;
 
 		case EVENT_CHANGE_GAME_FLAG:
 			{
-				char *flagName = getGameEventString(inputEvent, NULL);
+				const char *flagName = getGameEventString(inputEvent, NULL);
 				int changeValue = getGameEventInt(inputEvent, NULL);
 				ChangeGameFlagBy(flagName, changeValue);
 			} break;
 
 		case EVENT_PLAY_SOUND:
 			{
-				char *path = getGameEventString(inputEvent, NULL);
+				const char *path = getGameEventString(inputEvent, NULL);
 
 				float volume = getGameEventFloat(inputEvent, "volume");
 				if (volume < 0.01)
@@ -209,15 +209,14 @@ int ExecuteGameEvent(GameEvent *inputEvent, World *GameWorld, RenderFrame *Scree
 
 		case EVENT_CHAT_MESSAGE:
 			{
-				int speakerID = getGameEventInt(inputEvent, "speaker");
-				if (inputEvent->clientID != speakerID && inputEvent->clientID > SERVER_CLIENT_ID)
+				int speakerID = getGameEventIntOrElse(inputEvent, "speaker", Networking.clientID);
+				if (inputEvent->clientID != speakerID && inputEvent->clientID >= 0 && speakerID < MAX_CLIENTS)
 				{
 					break;
 				}
 
-				char *msg = getGameEventString(inputEvent, "message");
+				const char *msg = getGameEventString(inputEvent, "message");
 				Uint64 tickSent = getGameEventTick(inputEvent, NULL);
-
 				AddMessageToChat(msg, speakerID, tickSent);
 			} break;
 
@@ -1145,13 +1144,13 @@ void addGameEventString(GameEvent *input, const char name[], const char val[])
 	return;
 }
 
-char* getGameEventString(GameEvent *input, const char name[])
+const char* getGameEventString(GameEvent *input, const char name[])
 {
 	int index = getGameEventNamedArg(input, name, ARG_STRING);
 
 	if (index < 0)
 	{
-		return NULL;
+		return "\0";
 	}
 
 	return input->args[index].data.string;
@@ -1440,8 +1439,9 @@ int UpdateFlagObject(Object* flag, World *GameWorld)
 		case LEVEL_TRIGGER_SEAMLESS:
 		if (detectPlayer(flag, Player))
 		{
-			Player->PlayerPtr->reserved |= RFLAG_PRESERVE_ONCE;
+			Player->PlayerPtr->reserved |= RFLAG_PRESERVE_OBJECT;
 			SwitchLevel(flag->arg2, GameWorld);
+			Player->PlayerPtr->reserved &= ~RFLAG_PRESERVE_OBJECT;
 		}
 		break;
 

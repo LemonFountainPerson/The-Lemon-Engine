@@ -55,7 +55,7 @@ ComponentType* getComponentWithIndex(int index, ComponentList *List);
 	
 ComponentType* getComponent(Object *input, ComponentList *List);
 
-int UpdateComponents(Object *input, World *GameWorld);
+FuncResult UpdateComponents(World *GameWorld);
 
 
 GameEvent* addObjectEvent(Object *input, World *GameWorld);

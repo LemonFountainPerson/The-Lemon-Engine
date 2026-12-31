@@ -121,6 +121,8 @@ Everything is subject to change.
 
 - [ConsoleVariable](Data_ConsoleVariable.md)
 
+- [ClientSlot](Data_ClientSlot.md)
+
 
 # Enums
 

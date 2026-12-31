@@ -79,8 +79,6 @@ void InitialiseObject(Object *newObject, int arg1, int arg2, int arg3, World *Ga
 	break;
 
 	case SOLID_BLOCK:
-		snapPositionToTileGrid(newObject);
-
 		if (arg1 < 1 || arg2 < 1)
 		{
 			arg1 = 1;
@@ -107,7 +105,6 @@ void InitialiseObject(Object *newObject, int arg1, int arg2, int arg3, World *Ga
 	case FLAT_SLOPE_FLOOR:
 	//Angle: Y = (X * ySize/xSize)
 	//Angle: X = (Y / (ySize/xSize))
-		snapPositionToTileGrid(newObject);
 		newBox->shape = FLAT_SLOPE;
 		newBox->solid = SOLID;
 		newObject->State = STATIC_STATE;
@@ -127,7 +124,6 @@ void InitialiseObject(Object *newObject, int arg1, int arg2, int arg3, World *Ga
 
 
 	case JUMP_THRU_BLOCK:
-		snapPositionToTileGrid(newObject);
 		newBox->solid = JUMP_THROUGH;
 		newBox->xSize = arg1 * X_TILESCALE;
 		newBox->ySize = arg2 * Y_TILESCALE;
@@ -141,7 +137,6 @@ void InitialiseObject(Object *newObject, int arg1, int arg2, int arg3, World *Ga
 		newObject->arg3 = 1;
 		PlayObjectAnimation("Coin_Spin", newObject);
 		SetAnimationLoopCount(0, &newObject->ObjectDisplay);
-		snapPositionToTileGrid(newObject);
 		break;
 
 	
@@ -149,7 +144,6 @@ void InitialiseObject(Object *newObject, int arg1, int arg2, int arg3, World *Ga
 	// spring
 		newObject->arg1 = arg1;
 		SetObjectDirection(newObject, (DEFAULT_DIRECTION + (double)arg2));
-		snapPositionToTileGrid(newObject);
 		break;
 
 
@@ -171,7 +165,6 @@ void InitialiseObject(Object *newObject, int arg1, int arg2, int arg3, World *Ga
 		}
 		
 		addPhysics(newObject, false, GameWorld);
-		snapPositionToTileGrid(newObject);
 		SwitchSpriteByName("Measure32px", USE_CURRENT_SPRITESET, &newObject->ObjectDisplay);
 		break;
 
@@ -183,8 +176,6 @@ void InitialiseObject(Object *newObject, int arg1, int arg2, int arg3, World *Ga
 		{
 			newObject->Action = arg3;
 		}
-		
-		snapPositionToTileGrid(newObject);
 
 		toggleGateSwitch(newObject, GameWorld);
 		break;
@@ -231,6 +222,11 @@ void InitialiseObject(Object *newObject, int arg1, int arg2, int arg3, World *Ga
 
 	case PUSHABLE_BOX:
 		newBox->solid = PUSHABLE_SOLID;
+		if (arg1 < 1 || arg2 < 1)
+		{
+			arg1 = X_TILESCALE;
+			arg2 = Y_TILESCALE;
+		}
 		newBox->xSize = arg1;
 		newBox->ySize = arg2;
 		addPhysics(newObject, true, GameWorld);
@@ -574,11 +570,11 @@ Object* FindObjectWithCache(ObjectReferenceCache *input, World *GameWorld)
 }
 
 
-int snapPositionToTileGrid(Object *input)
+void snapPositionToTileGrid(Object *input)
 {
 	if (input == NULL)
 	{
-		return MISSING_DATA;
+		return;
 	}
 
 	PhysicsBox *myBox = getBox(input);
@@ -589,7 +585,7 @@ int snapPositionToTileGrid(Object *input)
 	myBox->xPos = (floor(xPos) - fmodf(xPos, X_TILESCALE));
 	myBox->yPos = (floor(yPos) - fmodf(yPos, Y_TILESCALE));
 	
-	return LEMON_SUCCESS;
+	return;
 }
 
 
@@ -898,11 +894,11 @@ int getSubType(Object *input)
 	}
 }
 
-int setSubType(Object *input, int subType)
+FuncResult setSubType(Object *input, int subType)
 {
 	if (input == NULL)
 	{
-		return UNDEFINED_OBJECT;
+		return MISSING_DATA;
 	}
 
 	if (getSubType(input) == -1)
@@ -917,7 +913,7 @@ int setSubType(Object *input, int subType)
 
 
 // These are convienience functions shorthand for calling the normal SwitchSprite functions without switching spriteset
-int switchObjectSprite(int spriteID, Object *inputObject)
+FuncResult switchObjectSprite(int spriteID, Object *inputObject)
 {
 	DisplayData *ObjectDisplay = getDisplay(inputObject);
 
@@ -938,7 +934,7 @@ int switchObjectSprite(int spriteID, Object *inputObject)
 	return LEMON_SUCCESS;
 }
 
-int switchObjectSpriteByName(const char spriteName[], Object *inputObject)
+FuncResult switchObjectSpriteByName(const char spriteName[], Object *inputObject)
 {
 	DisplayData *ObjectDisplay = getDisplay(inputObject);
 
@@ -1089,45 +1085,40 @@ void deleteLevelObjects(ObjectManager *ObjectList)
 		{
 			deleteObject(cache, ObjectList);
 		}
-		else if ((cache->reserved & RFLAG_PRESERVE_ONCE) == RFLAG_PRESERVE_ONCE)
-		{
-			cache->reserved &= (~RFLAG_PRESERVE_ONCE);	// remove 'RFLAG_PRESERVE_ONCE' and 'RFLAG_PRESERVE_OBJECT' flags at same time
-			printf("\n %s is preserved", cache->name);
-		}
 	}
 
 	return;
 }
 
 
-int MarkObjectForDeletion(Object *inputObject)
+bool MarkObjectForDeletion(Object *inputObject)
 {
 	if (inputObject == NULL)
 	{
-		return MISSING_DATA;
+		return false;
 	}
 
 	if ((inputObject->reserved & RFLAG_TO_BE_DELETED) || inputObject->State == EMPTY_OBJECT)
 	{
-		return INVALID_DATA;
+		return false;
 	}
 
 	inputObject->reserved |= RFLAG_TO_BE_DELETED;
 
-	return LEMON_SUCCESS;
+	return true;
 }
 
-int MarkObjectReferenceForDeletion(ObjectReference input)
+bool MarkObjectReferenceForDeletion(ObjectReference input)
 {
 	Object *referencedObject = GetObject(input);
 	if (referencedObject == NULL)
 	{
-		return MISSING_DATA;
+		return false;
 	}
 
 	referencedObject->reserved |= RFLAG_TO_BE_DELETED;
 
-	return LEMON_SUCCESS;
+	return true;
 }
 
 bool ObjectDeleted(ObjectReference input)
@@ -1376,7 +1367,7 @@ void SetDrawPriorityToBack(ObjectManager *ObjectList, Object *input)
 }
 
 
-static const char ObjectNames[OBJECT_TYPE_COUNT][64] = {
+static const char ObjectNames[OBJECT_TYPE_COUNT][OBJECT_TYPE_LENGTH] = {
 	[LEVEL_FLAG_OBJ] = "LevelFlag",
 	[SOLID_BLOCK] = "SolidBlock",
 	[FLAT_SLOPE_FLOOR] = "FlatSlopeFloor",
@@ -1410,7 +1401,7 @@ int getObjectID(const char entry[])
 
 	for (int i = 0; i < OBJECT_TYPE_COUNT; i++)
 	{
-		if (strcmp(entry, ObjectNames[i]) == 0)
+		if (StringEquals(entry, ObjectNames[i]))
 		{
 			return i;
 		}
@@ -1583,6 +1574,8 @@ FuncResult UpdateObjects(World *GameWorld)
 		currentObject = currentObject->nextObject;
 	}
 
+	UpdateComponents(GameWorld);
+
 	// Update object state - parent-child links, deletion, etc.
 	updateObjectsState(ObjectList, GameWorld);
 
@@ -1590,9 +1583,9 @@ FuncResult UpdateObjects(World *GameWorld)
 }
 
 
-#define cannotUpdateObject(x) (x->State == STATIC_STATE || (GameWorld->GamePaused != 0 && x->ObjectID != UI_ELEMENT && Networking.connectMode == OFFLINE))
+#define cannotUpdateObject(x) (GameWorld->GamePaused != 0 && x->ObjectID != UI_ELEMENT && !Networking.online)
 
-int ObjectBehaviour(World *GameWorld, Object *inputObject)
+FuncResult ObjectBehaviour(World *GameWorld, Object *inputObject)
 {
 	if (inputObject == NULL)
 	{
@@ -1601,15 +1594,19 @@ int ObjectBehaviour(World *GameWorld, Object *inputObject)
 
 	if (cannotUpdateObject(inputObject))
 	{
+		inputObject->reserved |= RFLAG_UPDATE_DISABLED;
 		return EXECUTION_UNNECESSARY;
 	}
 
-	bool gameStateDisable = (GameWorld->GameState == CUTSCENE && (inputObject->reserved & RFLAG_CUTSCENE_IMMUNITY) == 0); 
+	bool sceneDisable = (GameWorld->GameState == CUTSCENE && (inputObject->reserved & RFLAG_CUTSCENE_IMMUNITY) == 0); 
 
-	if (gameStateDisable || inputObject->State == ACTOR_STATE)
+	if (sceneDisable || inputObject->State == STATIC_STATE || inputObject->State == ACTOR_STATE)
 	{
+		inputObject->reserved |= RFLAG_UPDATE_DISABLED;
 		return ACTION_DISABLED;
 	}
+
+	inputObject->reserved &= ~RFLAG_UPDATE_DISABLED;
 
 	#ifndef LEMON_USE_CUSTOM_CALLBACKS
 	if (inputObject == GameWorld->Player.PlayerPtr)
@@ -1734,13 +1731,121 @@ int ObjectBehaviour(World *GameWorld, Object *inputObject)
 
 	MoveObject(inputObject, GameWorld);
 
-	UpdateComponents(inputObject, GameWorld);
+	return LEMON_SUCCESS;
+}
+
+
+FuncResult MoveObject(Object *inputObject, World *GameWorld)
+{
+	if (inputObject == NULL || GameWorld == NULL)	
+	{ 
+		return MISSING_DATA; 
+	}
+
+	if ((inputObject->ParentLink & POSITION_LINK) && inputObject->Parent != NULL)	// If this object must follow its parent, there is no need to perform movement/collision
+	{
+		return ACTION_DISABLED;
+	}
+	
+	moveObjectX(inputObject, GameWorld);
+
+	moveObjectY(inputObject, GameWorld);
+
+	moveObjectForward(inputObject, GameWorld);
+
+	if (HasPhysics(inputObject, GameWorld))
+	{
+		UpdatePhysicsComponent(inputObject, GameWorld);
+	}
 
 	return LEMON_SUCCESS;
 }
 
 
-int UpdateObjectDisplays(World *GameWorld, float deltaTime)
+void moveObjectX(Object *input, World *GameWorld)
+{
+	PhysicsBox *box = getBox(input);
+	
+	if (fabs(box->xVelocity) < 0.0001)
+	{
+		box->xVelocity = 0.0;
+		return;
+	}
+
+	box->xPos += box->xVelocity;
+
+	if (box->solid != UNSOLID && HasPhysics(input, GameWorld))
+	{
+		ResolveAllXCollision(box, GameWorld);
+	}
+	
+	return;
+}
+
+void moveObjectY(Object *input, World *GameWorld)
+{
+	PhysicsBox *box = getBox(input);
+	
+	if (fabs(box->yVelocity) < 0.0001)
+	{
+		box->yVelocity = 0.0;
+		return;
+	}
+
+	box->yPos += box->yVelocity;
+
+	if (box->solid != UNSOLID && HasPhysics(input, GameWorld))
+	{
+		ResolveAllYCollision(box, GameWorld);
+	}
+
+	return;
+}
+
+void moveObjectForward(Object *input, World *GameWorld)
+{
+	PhysicsBox *box = getBox(input);
+
+	if (fabs(box->forwardVelocity) < 0.0001)
+	{
+		box->forwardVelocity = 0.0;
+		return;
+	}
+
+	float moveX = (box->forwardVelocity * sin(box->direction * DEGREE_TO_RADIAN_PI));
+	float moveY = (box->forwardVelocity * cos(box->direction * DEGREE_TO_RADIAN_PI));
+
+	if (LEMON_COLLISION_PHYSICS && box->solid != UNSOLID && HasPhysics(input, GameWorld))
+	{
+		float savedX = box->xVelocity;
+		float savedY = box->yVelocity;
+		box->xVelocity = moveX;
+		box->yVelocity = moveY;
+		
+		box->xPos += moveX;
+		ResolveAllXCollision(box, GameWorld);
+		box->yPos += moveY;
+		ResolveAllYCollision(box, GameWorld);
+
+		if (fabs(box->xVelocity) < 0.0001 && fabs(box->yVelocity) < 0.0001)
+		{
+			box->forwardVelocity = 0.0;
+		}
+
+		box->xVelocity = savedX;
+		box->yVelocity = savedY;
+	}
+	else
+	{
+		box->xPos += moveX;
+		box->yPos += moveY;
+	}
+
+	return;
+}
+
+
+FuncResult UpdateObjectDisplays(World *GameWorld, float deltaTime)
 {
 	Object *currentObject = GameWorld->ObjectList.firstObject;
 
@@ -1757,13 +1862,13 @@ int UpdateObjectDisplays(World *GameWorld, float deltaTime)
 	return LEMON_SUCCESS;
 }
 
-int UpdateObjectDisplay(Object *inputObject, float deltaTime, World *GameWorld)
+FuncResult UpdateObjectDisplay(Object *inputObject, float deltaTime, World *GameWorld)
 {
 	if (inputObject == NULL)	{ return MISSING_DATA; }
 	
 	DisplayData *inputDisplay = getDisplay(inputObject);
 
-	// inject caller object reference
+	// inject caller object reference to any events
 	int i = 0;
 	Animation *currentAnim = inputDisplay->animationBuffer;
 	if (currentAnim != NULL)
@@ -1777,7 +1882,7 @@ int UpdateObjectDisplay(Object *inputObject, float deltaTime, World *GameWorld)
 
 	iterateAnimation(inputDisplay, deltaTime, GameWorld);
 
-	// remove object reference
+	// remove object references
 	i = 0;
 	if (currentAnim != NULL)
 	{
@@ -1881,7 +1986,7 @@ void AddObjectToRenderQueue(Object *input, ObjectManager *ObjectList)
 	return;
 }
 
-int updateObjectsState(ObjectManager *ObjectList, World *GameWorld)
+FuncResult updateObjectsState(ObjectManager *ObjectList, World *GameWorld)
 {
 	Object *current = ObjectList->firstObject;
 
@@ -1902,8 +2007,6 @@ int updateObjectsState(ObjectManager *ObjectList, World *GameWorld)
 		}
 		else
 		{
-			UpdatePhysicsState(current, GameWorld);
-
 			AddObjectToRenderQueue(current, ObjectList);
 
 			current = current->nextObject;
@@ -1917,18 +2020,8 @@ int updateObjectsState(ObjectManager *ObjectList, World *GameWorld)
 }
 
 
-int UpdatePhysicsState(Object *inputObject, World *GameWorld)
+FuncResult UpdatePhysicsState(Object *inputObject, World *GameWorld)
 {
-	if (!LEMON_COLLISION_PHYSICS || inputObject->State != DEFAULT_STATE)
-	{
-		return ACTION_DISABLED;
-	}
-
-	if (cannotUpdateObject(inputObject) || !HasPhysics(inputObject, GameWorld))
-	{
-		return EXECUTION_UNNECESSARY;
-	}
-
 	PhysicsBox *GroundBox = getPhysicsGroundBox(inputObject, GameWorld);
 
 	PhysicsBox *inputBox = getBox(inputObject);
@@ -1943,11 +2036,11 @@ int UpdatePhysicsState(Object *inputObject, World *GameWorld)
 }
 
 
-int applyMagnetisation(PhysicsBox *inputBox, PhysicsBox *GroundBox, World *GameWorld)
+void applyMagnetisation(PhysicsBox *inputBox, PhysicsBox *GroundBox, World *GameWorld)
 {
 	if (GroundBox == NULL) 
 	{
-		return ACTION_DISABLED;
+		return;
 	}
 
 	
@@ -1986,11 +2079,11 @@ int applyMagnetisation(PhysicsBox *inputBox, PhysicsBox *GroundBox, World *GameW
 		inputBox->PhysicsYVelocity = 0.0;
 	}
 
-	return LEMON_SUCCESS;
+	return;
 }
 
 
-int UpdateParentChildLink(Object *inputObject)
+FuncResult UpdateParentChildLink(Object *inputObject)
 {
 	if (inputObject->Parent == NULL || (inputObject->ParentLink & PARENTLINK_CONFIRM))
 	{
@@ -2077,14 +2170,9 @@ int UpdateParentChildLink(Object *inputObject)
 	return LEMON_SUCCESS;
 }
 
-int ResolvePhysicsObjects(World *GameWorld)
+FuncResult ResolvePhysicsObjects(World *GameWorld)
 {
-	if (!LEMON_COLLISION_PHYSICS || GameWorld == NULL)
-	{
-		return MISSING_DATA;
-	}
-
-	if (GameWorld->PhysicsType != PLATFORMER)
+	if (!LEMON_COLLISION_PHYSICS || GameWorld->PhysicsType != PLATFORMER)
 	{
 		return ACTION_DISABLED;
 	}
@@ -2145,7 +2233,7 @@ FuncResult UpdateObjectsFrame(World *GameWorld)
 }
 
 
-int ExecuteFrameUpdateFunction(FrameUpdateFunction *inputFunction, World *GameWorld)
+FuncResult ExecuteFrameUpdateFunction(FrameUpdateFunction *inputFunction, World *GameWorld)
 {
 	if (inputFunction == NULL || inputFunction->FunctionPointer == NULL || GameWorld == NULL || inputFunction->inputObject == NULL)
 	{
@@ -2154,13 +2242,11 @@ int ExecuteFrameUpdateFunction(FrameUpdateFunction *inputFunction, World *GameWo
 
 	(inputFunction->FunctionPointer)(inputFunction->inputObject, GameWorld);
 
-	UpdateParentChildLink(inputFunction->inputObject);
-
-	return LEMON_SUCCESS;
+	return UpdateParentChildLink(inputFunction->inputObject);
 }
 
 
-int AddFrameUpdateFunction(TriggerableFunction FunctionPointer, Object *inputObject, ObjectManager *ObjectList)
+FuncResult AddFrameUpdateFunction(TriggerableFunction FunctionPointer, Object *inputObject, ObjectManager *ObjectList)
 {
 	if (inputObject == NULL || ObjectList == NULL)
 	{
@@ -2198,11 +2284,11 @@ int AddFrameUpdateFunction(TriggerableFunction FunctionPointer, Object *inputObj
 }
 
 
-int deleteAllFrameUpdateFunctions(ObjectManager *ObjectList)
+void deleteAllFrameUpdateFunctions(ObjectManager *ObjectList)
 {
 	if (ObjectList == NULL || ObjectList->FrameUpdates == NULL)
 	{
-		return MISSING_DATA;
+		return;
 	}	
 
 	FrameUpdateFunction *currentFunction = ObjectList->FrameUpdates;
@@ -2218,7 +2304,7 @@ int deleteAllFrameUpdateFunctions(ObjectManager *ObjectList)
 
 	ObjectList->FrameUpdates = NULL;
 
-	return LEMON_SUCCESS;
+	return;
 }
 
 
@@ -2270,7 +2356,7 @@ int UpdateCoin(Object *coin, World *GameWorld)
 		coin->arg1 = 1;
 		PointObjectTowards(coin, Player->PlayerPtr);
 		
-		if (coinBox->forwardVelocity < 13.0)
+		if (coinBox->forwardVelocity < 15.0)
 		{
 			coinBox->forwardVelocity += 1.5;
 		}
@@ -2314,7 +2400,7 @@ int UpdateSpring(Object *spring, World *GameWorld)
 }
 
 
-int InitialiseParticle(Object *particle, int animation, int particleLifeTime, World *GameWorld)
+FuncResult InitialiseParticle(Object *particle, int animation, int particleLifeTime, World *GameWorld)
 {
 	DisplayData *particleDisplay = getDisplay(particle);
 
@@ -2354,7 +2440,7 @@ int InitialiseParticle(Object *particle, int animation, int particleLifeTime, Wo
 }
 
 
-int UpdateParticle(World *GameWorld, Object *particle)
+FuncResult UpdateParticle(World *GameWorld, Object *particle)
 {
 	// currentAnimation: which particle animation to play
 	// arg1: particle max lifetime	(0 to simply default to deleting as soon as animation ends)
@@ -2380,7 +2466,7 @@ int UpdateParticle(World *GameWorld, Object *particle)
 }
 
 
-int CustomParticleBehaviour(World *GameWorld, Object *particle)
+FuncResult CustomParticleBehaviour(World *GameWorld, Object *particle)
 {
 	DisplayData *particleDisplay = getDisplay(particle);
 
@@ -2763,6 +2849,7 @@ int UpdateHorizontalPlatform(Object *platform, World *GameWorld)
 	{
 		platformBox->xVelocity += (maxSpeed - platformBox->xVelocity) / ease;
 
+		// if max speed reached, or halfway to dest switch to wait mode 
 		if (maxSpeed - platformBox->xVelocity < 0.1 || currentPos > midPoint)
 		{
 			platform->Action = 3;
@@ -2780,7 +2867,7 @@ int UpdateHorizontalPlatform(Object *platform, World *GameWorld)
 		}
 	}
 
-	// wait until at destination
+	// wait until at destination with eased velocity
 	if (platform->Action > 2)
 	{
 		float dest;
@@ -2795,7 +2882,7 @@ int UpdateHorizontalPlatform(Object *platform, World *GameWorld)
 
 		platformBox->xVelocity = fClamp((dest - currentPos) / ease, -maxSpeed, maxSpeed);
 
-		// reached dest
+		// reached dest, start timer to change direction
 		if (fabs(currentPos - dest) < 0.01) 
 		{
 			platformBox->xPos = dest;
@@ -2806,12 +2893,9 @@ int UpdateHorizontalPlatform(Object *platform, World *GameWorld)
 	}
 
 	// Wait to change direction
-	if (platform->Action == 0)
+	if (platform->Action == 0 && timerExpired(platform, GameWorld))
 	{
-		if (timerExpired(platform, GameWorld))
-		{
-			platform->Action = (currentPos < midPoint) ? 1 : 2;
-		}
+		platform->Action = (currentPos < midPoint) ? 1 : 2;
 	}
 
 	return LEMON_SUCCESS;
@@ -2970,7 +3054,7 @@ int UpdateLevelDoor(Object *Door, World *GameWorld)
 } 
 
 
-int ApplyFriction(PhysicsBox *inputBox, float forwardFriction, float xFriction, float yFriction)
+FuncResult ApplyFriction(PhysicsBox *inputBox, float forwardFriction, float xFriction, float yFriction)
 {
 	if (inputBox == NULL)
 	{
@@ -3058,33 +3142,6 @@ FuncResult GoToObject(Object *input, Object *dest)
 	
 	return LEMON_SUCCESS;
 }
-
-
-FuncResult GoToWithCollision(Object *inputObject, float destX, float destY, World *GameWorld)
-{
-	if (inputObject == NULL)
-	{
-		return MISSING_DATA;
-	}
-
-
-	GoTo(inputObject, destX, destY);
-
-	PhysicsBox *inputBox = getBox(inputObject);
-
-
-	if (GameWorld == NULL || inputBox->solid == UNSOLID)
-	{
-		return MISSING_DATA;
-	}
-
-	ResolveAllXCollision(inputBox, GameWorld);
-	ResolveAllYCollision(inputBox, GameWorld);
-
-
-	return LEMON_SUCCESS;
-}
-
 
 FuncResult SetXPosition(Object *inputObject, float newXPos)
 {
@@ -3531,98 +3588,6 @@ bool MouseClickedObject(Object *input, Camera inputCam)
 	return MouseOverlappingBox(input, inputCam) && (ButtonPressed(MOUSE_LEFT));
 }
 
-
-static int LemonDepthCounter = 0;
-
-int MoveObject(Object *inputObject, World *GameWorld)
-{
-	if (inputObject == NULL || GameWorld == NULL)	
-	{ 
-		return MISSING_DATA; 
-	}
-
-	if ((inputObject->ParentLink & POSITION_LINK) && inputObject->Parent != NULL)	// If this object must follow its parent, there is no need to perform movement/collision
-	{
-		return ACTION_DISABLED;
-	}
-
-	LemonDepthCounter = 0;
-
-	moveObjectX(inputObject, GameWorld);
-	moveObjectY(inputObject, GameWorld);
-	moveObjectForward(inputObject, GameWorld);
-
-	// this is a hack, but it fixes the case where a platform is moving with gravity (eg. down) and the subject lands on the platform before it has moved for this tick
-	//redoGroundCheck(inputObject, GameWorld);
-
-	return LEMON_SUCCESS;
-}
-
-
-int moveObjectX(Object *input, World *GameWorld)
-{
-	PhysicsBox *box = getBox(input);
-	
-	if (fabs(box->xVelocity) < 0.0001)
-	{
-		return EXECUTION_UNNECESSARY;
-	}
-
-	box->xPos += box->xVelocity;
-
-	if (box->solid != UNSOLID && HasPhysics(input, GameWorld) && LEMON_COLLISION_PHYSICS)	
-	{
-		ResolveAllXCollision(box, GameWorld);
-	}
-
-	
-	return LEMON_SUCCESS;
-}
-
-
-
-int moveObjectY(Object *input, World *GameWorld)
-{
-	PhysicsBox *box = getBox(input);
-	
-	if (fabs(box->yVelocity) < 0.0001)
-	{
-		return EXECUTION_UNNECESSARY;
-	}
-
-
-	box->yPos += box->yVelocity;
-
-	if (box->solid != UNSOLID && HasPhysics(input, GameWorld) && LEMON_COLLISION_PHYSICS)
-	{
-		ResolveAllYCollision(box, GameWorld);
-	}
-
-
-	return LEMON_SUCCESS;
-}
-
-
-int moveObjectForward(Object *input, World *GameWorld)
-{
-	PhysicsBox *movingBox = getBox(input);
-
-	if (fabs(movingBox->forwardVelocity) < 0.0001)
-	{
-		return EXECUTION_UNNECESSARY;
-	}
-
-	// Unsolid objects do not have to do collision detection so it skips the rest of the function by moving all steps instantly
-	if (!LEMON_COLLISION_PHYSICS || movingBox->solid == UNSOLID || !HasPhysics(input, GameWorld))
-	{
-		movingBox->xPos += (movingBox->forwardVelocity * sin(movingBox->direction * DEGREE_TO_RADIAN_PI)) + movingBox->xVelocity;
-		movingBox->yPos += (movingBox->forwardVelocity * cos(movingBox->direction * DEGREE_TO_RADIAN_PI)) + movingBox->yVelocity;
-		
-		return LEMON_SUCCESS;
-	}
-	
-	return resolveForwardCollision(movingBox, GameWorld);
-}
 
 bool CheckBoxOverlapsBoxBroad(PhysicsBox *inputBox, PhysicsBox *compareBox)
 {
@@ -4115,8 +4080,6 @@ PhysicsBox* CheckForGround(Object *input, PhysicsComponent *phys, World *GameWor
 
 	PhysicsBox *box = getBox(input);
 
-	float xPos = box->xPos;
-	float yPos = box->yPos;
 	float gravityY = GameWorld->GlobalGravityY;
 	float gravityX = GameWorld->GlobalGravityX;
 
@@ -4125,12 +4088,14 @@ PhysicsBox* CheckForGround(Object *input, PhysicsComponent *phys, World *GameWor
 	// if moving against gravity, skip checking for ground
 	if (!movingAgainstGravity)
 	{
+		float xPos = box->xPos;
+		float yPos = box->yPos;
 		box->xPos += fClamp((gravityX * 4.0), -32.0, 32.0);
 		box->yPos += fClamp((gravityY * 4.0), -32.0, 32.0);
 
+		// if there was a ground referenced previously, move the distance it has moved to see if reconnection is possible; with a limit on distance
 		if (phys->GroundBox != NULL)
 		{
-			// if there was a ground referenced previously, move the distance it has moved to see if reconnection is possible; with a limit on distance
 			PhysicsBox *prevGround = phys->GroundBox;
 
 			// dont move if it goes against gravity
@@ -4286,123 +4251,6 @@ bool objectsOverlap(Object *inputObject, Object *otherObject)
 	}
 
 	return CheckBoxOverlapsBox(getBox(inputObject), getBox(otherObject));
-}
-
-
-int resolveForwardCollision(PhysicsBox *movingBox, World *GameWorld)
-{
-	ObjectManager *ObjectList = &GameWorld->ObjectList;
-
-	// step and count set-up
-	float orientation = (movingBox->forwardVelocity > 0.0) ? 1.0 : -1.0;
-	double sinVal = sin(movingBox->direction * DEGREE_TO_RADIAN_PI);
-	double cosVal = cos(movingBox->direction * DEGREE_TO_RADIAN_PI);
-
-	if (fabs(sinVal) < 0.1)
-	{
-		sinVal = 0.0;
-	}
-
-	if (fabs(cosVal) < 0.1)
-	{
-		cosVal = 0.0;
-	}
-
-	float xStep = (orientation * sinVal);
-	float yStep = (orientation * cosVal);
-	int travelCount = (int)fabs(movingBox->forwardVelocity);
-	float remnant = fabs(movingBox->forwardVelocity) - floor(fabs(movingBox->forwardVelocity));
-	if (remnant > 0.001)
-	{
-		travelCount++;
-	}
-
-	float lastStepX, lastStepY;
-
-	// regular collision
-	Object *currentObject = NULL;
-	LemonDepthCounter++;
-
-	while (travelCount > 0)
-	{
-		lastStepX = movingBox->xPos;
-		lastStepY = movingBox->yPos;
-
-		if (travelCount == 1 && remnant > 0.001)
-		{
-			yStep *= remnant;
-			xStep *= remnant;
-		}
-
-		movingBox->yPos += yStep;
-		movingBox->xPos += xStep;
-
-		currentObject = GetCollidingObject(movingBox, ObjectList);
-
-		for (int collideCycle = 0; collideCycle < COLLISION_CYCLES && currentObject != NULL; collideCycle++)
-		{
-			PhysicsBox *collideBox = getBox(currentObject);
-
-			if (evaluateIfCollidePush(movingBox, collideBox) && LemonDepthCounter < COLLISION_DEPTH)
-			{
-				float tempVelocity = collideBox->forwardVelocity;
-				double tempDirection = collideBox->direction;
-				float collideXPos = collideBox->xPos;
-				float collideYPos = collideBox->yPos;
-
-				
-				collideBox->forwardVelocity = orientation * travelCount;
-				collideBox->direction = movingBox->direction;
-
-				moveObjectForward(currentObject, GameWorld);
-
-				collideBox->direction = tempDirection;
-				collideBox->forwardVelocity = tempVelocity;
-
-				if (CheckBoxCollidesBox(movingBox, collideBox))
-				{
-					movingBox->yPos = lastStepY;
-					movingBox->xPos = lastStepX;
-					collideBox->xPos = collideXPos;
-					collideBox->yPos = collideYPos;
-
-					ApplyForwardPhysics(movingBox, collideBox);
-
-					return LEMON_SUCCESS;
-				}
-			
-			}
-			else
-			{
-				// edge tolerance
-				int slopeClimb = 5;
-
-				while (slopeClimb > 0 && CheckBoxCollidesBox(movingBox, collideBox))
-				{
-					movingBox->xPos -= GameWorld->GlobalGravityX;
-					movingBox->yPos -= GameWorld->GlobalGravityY;
-					slopeClimb--;
-				}
-
-				if (CheckBoxCollidesBox(movingBox, collideBox))
-				{
-					movingBox->yPos = lastStepY;
-					movingBox->xPos = lastStepX;
-
-					ApplyForwardPhysics(movingBox, collideBox);
-
-					return LEMON_SUCCESS;
-				}
-			}
-			
-
-			currentObject = GetCollidingObject(movingBox, ObjectList);
-		}
-
-		travelCount--;
-	}
-
-	return LEMON_SUCCESS;
 }
 
 
@@ -4593,10 +4441,10 @@ int ResolveXCollision(PhysicsBox *movingBox, PhysicsBox *compareBox, World *Game
 			movingBox->yPos = slopeFloor + compareBox->yPos; 
 
 
-			if (GetCollidingObject(movingBox, &GameWorld->ObjectList) != NULL)
-			{
-				ClimbSlope(movingBox, GameWorld);
-			}
+			// if (GetCollidingObject(movingBox, &GameWorld->ObjectList) != NULL)
+			// {
+			// 	ClimbSlope(movingBox, GameWorld);
+			// }
 
 			return LEMON_SUCCESS;
 		} break;
@@ -4835,54 +4683,6 @@ int ApplyYPhysics(PhysicsBox *inputBox, PhysicsBox *physicsBox)
 }
 
 
-int ResolveAllXCollisionsByPush(PhysicsBox *movingBox, World *GameWorld)
-{
-	if (movingBox == NULL || GameWorld == NULL)
-	{
-		return MISSING_DATA;
-	}
-
-	ObjectManager *ObjectList = &GameWorld->ObjectList;
-	Object *collideObject = GetCollidingObject(movingBox, ObjectList);
-	int i = 0;
-
-	while (collideObject != NULL && i < 16)
-	{
-		ResolveXCollision(getBox(collideObject), movingBox, GameWorld);
-
-		collideObject = GetCollidingObject(movingBox, ObjectList);	
-		i++;
-	}
-
-
-	return LEMON_SUCCESS;
-}
-
-
-int ResolveAllYCollisionsByPush(PhysicsBox *movingBox, ObjectManager *ObjectList)
-{
-	if (movingBox == NULL || ObjectList == NULL)
-	{
-		return MISSING_DATA;
-	}
-
-
-	Object *collideObject = GetCollidingObject(movingBox, ObjectList);
-	int i = 0;
-
-	while (collideObject != NULL && i < 16)
-	{
-		ResolveYCollision(getBox(collideObject), movingBox);
-
-		collideObject = GetCollidingObject(movingBox, ObjectList);	
-		i++;
-	}
-
-
-	return LEMON_SUCCESS;
-}
-
-
 bool evaluateIfCollidePush(PhysicsBox *movingBox, PhysicsBox *collideBox)
 {
 	if (movingBox == NULL || collideBox == NULL)
@@ -4911,25 +4711,14 @@ int ClimbSlope(PhysicsBox *inputBox, World *GameWorld)
 		return MISSING_DATA;
 	}
 
-	float savedForwardVelocity = inputBox->forwardVelocity;
-	double savedDirection = inputBox->direction;
-
 	float velocity = inputBox->xVelocity + inputBox->PhysicsXVelocity;
 
-	if (fabs(velocity) < 0.1)
+	if (fabs(velocity) < 0.001)
 	{
 		return EXECUTION_UNNECESSARY;
 	}
 
-	inputBox->xPos = inputBox->prevXPos;
-	inputBox->yPos = inputBox->prevYPos;
-	inputBox->direction = DEFAULT_DIRECTION;
-	inputBox->forwardVelocity = velocity;
 
-	resolveForwardCollision(inputBox, GameWorld);
-
-	inputBox->forwardVelocity = savedForwardVelocity;
-	inputBox->direction = savedDirection;
 
 	return LEMON_SUCCESS;
 }
