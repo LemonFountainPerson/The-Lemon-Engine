@@ -69,7 +69,7 @@ bool IsOnline(void)
 	return Networking.online;
 }
 
-bool openServer(const char ip[], Uint16 portNumber, World *GameWorld)
+bool OpenServer(const char ip[], Uint16 portNumber)
 {	
 	if (!LEMON_NETWORKING_ENABLED)
 	{
@@ -110,13 +110,10 @@ bool openServer(const char ip[], Uint16 portNumber, World *GameWorld)
 	Networking.serverPort = portNumber;
 	Networking.timeElapsed = 0.0;
 
-	SetConVarNamed("net_password", "\0");
-	SetConVarNamed("cheats", "false");
-
 	return true;
 }
 
-void closeServer(void)
+void CloseServer(void)
 {
 	if (Networking.connectMode != SERVER)
 	{
@@ -263,7 +260,7 @@ void CleanUpNetworkData(void)
 {
 	if (Networking.connectMode == SERVER)
 	{
-		closeServer();
+		CloseServer();
 	}
 	else if (Networking.connectMode == CLIENT)
 	{
@@ -1053,6 +1050,9 @@ void attemptServerHost(World *GameWorld)
 	Networking.timeElapsed = 0.0;
 	Networking.clientID = SERVER_CLIENT_ID;
 	putConsole("Server online!");
+
+	SetConVarNamed("net_password", "\0");
+	SetConVarNamed("cheats", "false");
 
 	loadLevel(GameWorld->level, GameWorld);
 

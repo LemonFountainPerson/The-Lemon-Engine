@@ -874,21 +874,21 @@ FuncResult ConsoleCommand_OpenServer(LemonFile *input, World *GameWorld)
 
 	if (strcmp(address, "test") == 0)
 	{
-		openServer(NULL, 2000, GameWorld);
+		OpenServer(NULL, 2000);
 
 		return LEMON_SUCCESS;
 	}
 
 	Uint16 portNumber = (Uint16)getNextArgInt(input);
 
-	openServer(address, portNumber, GameWorld);
+	OpenServer(address, portNumber);
 
 	return LEMON_SUCCESS;
 }
 
 FuncResult ConsoleCommand_CloseServer(LemonFile *input, World *GameWorld)
 {
-	closeServer();	
+	CloseServer();	
 
 	return LEMON_SUCCESS;
 }

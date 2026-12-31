@@ -2,9 +2,9 @@ bool InitialiseNetwork(void);
 
 bool IsOnline(void);
 
-bool openServer(const char ip[], Uint16 portNumber, World *GameWorld);
+bool OpenServer(const char ip[], Uint16 portNumber);
 
-void closeServer(void);
+void CloseServer(void);
 
 bool ConnectToServer(const char ip[], Uint16 portNumber);
 

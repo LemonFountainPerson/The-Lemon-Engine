@@ -88,6 +88,16 @@ Everything is subject to change.
 
 - [GetConsoleVariable()](Func_GetConsoleVariable.md)
 
+## Networking
+
+- [ConnectToServer()](Func_ConnectToServer.md)
+
+- [JoinedServer()](Func_JoinedServer.md)
+
+- [OpenServer()](Func_OpenServer.md)
+
+- [OpenedServer()](Func_OpenedServer.md)
+
 
 # Data Structures
 
