@@ -40,6 +40,10 @@ Everything is subject to change.
 
 - [TickNumber()](Func_TickNumber.md)
 
+- [GameTick()](Func_GameTick.md)
+
+- [GameFrame()](Func_GameFrame.md)
+
 - [SwitchLevel()](Func_SwitchLevel.md)
 
 ## Input

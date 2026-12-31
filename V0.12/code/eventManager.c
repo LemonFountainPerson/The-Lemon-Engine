@@ -2,7 +2,7 @@
 
 
 #ifndef LEMON_USE_CUSTOM_CALLBACKS
-int StartGame(World *GameWorld)
+FuncResult StartGame(World *GameWorld)
 {
 	if (GameWorld->GameState == CLOSE_GAME)
 	{

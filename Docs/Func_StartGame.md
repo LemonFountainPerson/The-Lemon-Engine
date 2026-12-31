@@ -2,11 +2,11 @@
 
 ## File Location
 
-Defined in [EventManager.h](../V0.11/eventManager.h).
+Defined in [EventManager.h](../V0.12/code/eventManager.h).
 
 ## Syntax
 ```
-int StartGame(World *GameWorld)
+FuncResult StartGame(World *GameWorld)
 ```
 
 ## Description

@@ -1,4 +1,4 @@
-EXPORT int StartGame(World *GameWorld);
+EXPORT FuncResult StartGame(World *GameWorld);
 
 int PauseGame(World *GameWorld);
 
